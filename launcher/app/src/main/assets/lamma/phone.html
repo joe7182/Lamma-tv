@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f3b3a">
+<title>دومينو لمّة</title>
+<style>
+  :root {
+    --felt: #0f3b3a; --felt-deep: #0a2a2a; --ivory: #f6efdc; --ink: #1c1a17;
+    --gold: #e9b949; --teal: #48c6d9; --muted: #a9c4c0; --line: rgba(255,255,255,.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(120% 80% at 50% 0%, #17524f 0%, var(--felt) 45%, var(--felt-deep) 100%);
+    color: #fff; font-family: system-ui, "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+    display: flex; flex-direction: column; min-height: 100%;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  h1 { font-size: 22px; margin: 0; font-weight: 700; }
+  .brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .brand small { color: var(--muted); font-size: 14px; }
+  .card {
+    background: rgba(0,0,0,.24); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-top: 14px;
+  }
+  label { display: block; color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+  input {
+    width: 100%; font: inherit; font-size: 20px; padding: 14px 16px; border-radius: 14px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.08); color: #fff; outline: none;
+  }
+  input:focus { border-color: var(--gold); }
+  button {
+    font: inherit; font-size: 19px; font-weight: 700; border: 0; border-radius: 14px; padding: 15px 18px;
+    background: var(--gold); color: #2a1f05; width: 100%; margin-top: 14px; cursor: pointer;
+  }
+  button:active { transform: scale(.98); }
+  button.ghost { background: rgba(255,255,255,.1); color: #fff; font-weight: 600; }
+  .error { color: #ffb4a8; min-height: 22px; margin-top: 10px; font-size: 15px; }
+  .hidden { display: none !important; }
+
+  .seats { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .seat {
+    flex: 1 1 0; min-width: 0; background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 14px;
+    padding: 8px 10px; text-align: center;
+  }
+  .seat.turn { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(233,185,73,.35); }
+  .seat .n { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat .s { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .seat .c { font-size: 12px; color: var(--muted); }
+
+  .status {
+    margin-top: 14px; text-align: center; font-size: 24px; font-weight: 700; min-height: 34px;
+  }
+  .status.mine { color: var(--gold); }
+  .sub { text-align: center; color: var(--muted); font-size: 15px; min-height: 22px; margin-top: 4px; }
+
+  .ends { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
+  .end {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px;
+    background: rgba(0,0,0,.25); border: 2px solid var(--gold); font-size: 14px;
+  }
+  .end.b { border-color: var(--teal); }
+
+  .hand {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; direction: ltr;
+  }
+  .tile {
+    width: 64px; height: 124px; background: var(--ivory); border-radius: 12px; padding: 0; margin: 0;
+    display: flex; flex-direction: column; box-shadow: 0 5px 0 #b9ad8f, 0 9px 14px rgba(0,0,0,.4);
+    opacity: .45; transition: transform .12s, opacity .12s;
+  }
+  .tile.ok { opacity: 1; }
+  .tile.sel { transform: translateY(-12px); outline: 3px solid var(--gold); }
+  .half { flex: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 9px; gap: 2px; }
+  .half + .half { border-top: 2px solid #8f866f; }
+  .pip { border-radius: 50%; background: transparent; width: 11px; height: 11px; place-self: center; }
+  .pip.on { background: var(--ink); }
+  .mini { width: 30px; height: 30px; background: var(--ivory); border-radius: 7px; padding: 4px; display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 1px; }
+  .mini .pip { width: 5px; height: 5px; }
+
+  .choose { display: flex; gap: 10px; margin-top: 6px; }
+  .choose button { margin-top: 12px; }
+  .choose .a { background: var(--gold); }
+  .choose .b { background: var(--teal); color: #06262b; }
+  .big { font-size: 30px; font-weight: 800; text-align: center; margin: 8px 0; }
+  ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  li { padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 18px; }
+  li:last-child { border-bottom: 0; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="brand"><h1>دومينو لمّة</h1><small id="me"></small></div>
+
+<section id="join" class="card hidden">
+  <label for="name">شنو اسمك؟</label>
+  <input id="name" maxlength="14" autocomplete="given-name" enterkeyhint="go" placeholder="اسمك مثل ما ينادوك بالبيت">
+  <button id="joinBtn">ادخل الطاولة</button>
+  <div class="error" id="joinError" role="alert"></div>
+</section>
+
+<section id="lobby" class="card hidden">
+  <div class="big">دخلت الطاولة</div>
+  <div class="sub">اللعبة تبدأ من التلفزيون. اضغط زر OK بالريموت.</div>
+  <ul id="people"></ul>
+</section>
+
+<section id="game" class="hidden">
+  <div class="seats" id="seats"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="sub" id="sub"></div>
+  <div class="ends" id="ends"></div>
+  <div class="hand" id="hand"></div>
+  <div class="choose hidden" id="choose">
+    <button class="a" id="sideA"></button>
+    <button class="b" id="sideB"></button>
+  </div>
+  <button id="drawBtn" class="hidden">اسحب حجر من المخزن</button>
+</section>
+
+<section id="over" class="card hidden">
+  <div class="big" id="overTitle"></div>
+  <div class="sub" id="overSub"></div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+  var code = new URLSearchParams(location.search).get("c") || "";
+  var key = "lamma-domino-" + code;
+  var token = localStorage.getItem(key) || "";
+  var version = 0, state = null, selected = -1, wasMyTurn = false, polling = false;
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).classList.toggle("hidden", !on); }
+
+  function face(n, cls) {
+    var d = document.createElement("div");
+    d.className = cls;
+    for (var i = 0; i < 9; i++) {
+      var p = document.createElement("span");
+      p.className = "pip" + (PIPS[n].indexOf(i) >= 0 ? " on" : "");
+      d.appendChild(p);
+    }
+    return d;
+  }
+
+  function post(path, body) {
+    return fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(body).toString()
+    }).then(function (r) { return r.json(); });
+  }
+
+  function join() {
+    var name = $("name").value.trim();
+    if (!name) { $("joinError").textContent = "اكتب اسمك أول."; return; }
+    localStorage.setItem("lamma-name", name);
+    $("joinBtn").disabled = true;
+    post("/join", { code: code, name: name }).then(function (r) {
+      $("joinBtn").disabled = false;
+      if (!r.ok) {
+        $("joinError").textContent = "ما قدرنا ندخّلك. الطاولة ممتلئة أو اللعبة بدأت. امسح الرمز من التلفزيون مرة ثانية.";
+        return;
+      }
+      token = r.token;
+      localStorage.setItem(key, token);
+      version = 0;
+      poll();
+    }).catch(function () {
+      $("joinBtn").disabled = false;
+      $("joinError").textContent = "ما وصلنا للتلفزيون. تأكد أن الموبايل على نفس شبكة Wi‑Fi.";
+    });
+  }
+
+  function poll() {
+    if (polling) return;
+    polling = true;
+    fetch("/state?t=" + encodeURIComponent(token) + "&v=" + version)
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        polling = false;
+        version = s.v;
+        state = s;
+        render();
+        if (s.phase !== "UNKNOWN") poll();
+      })
+      .catch(function () {
+        polling = false;
+        $("sub").textContent = "انقطع الاتصال بالتلفزيون، نحاول مرة ثانية…";
+        setTimeout(poll, 1500);
+      });
+  }
+
+  function play(id, side) {
+    selected = -1;
+    show("choose", false);
+    post("/play", { t: token, id: id, side: side });
+  }
+
+  function tap(tile) {
+    if (!state.yourTurn || !(tile.l || tile.r)) return;
+    if (tile.l && tile.r && state.left >= 0 && state.left !== state.right) {
+      selected = tile.id;
+      render();
+      return;
+    }
+    play(tile.id, tile.r ? 1 : 0);
+  }
+
+  function render() {
+    var s = state;
+    show("join", s.phase === "UNKNOWN");
+    show("lobby", s.phase === "LOBBY");
+    show("game", s.phase === "PLAYING" || s.phase === "ROUND_END" || s.phase === "MATCH_END");
+    show("over", s.phase === "ROUND_END" || s.phase === "MATCH_END");
+    $("me").textContent = s.name || "";
+    if (s.phase === "UNKNOWN") {
+      $("name").value = localStorage.getItem("lamma-name") || "";
+      return;
+    }
+    if (s.phase === "LOBBY") {
+      var ul = $("people");
+      ul.textContent = "";
+      s.people.forEach(function (n) {
+        var li = document.createElement("li");
+        li.textContent = n;
+        ul.appendChild(li);
+      });
+      return;
+    }
+    var seats = $("seats");
+    seats.textContent = "";
+    s.seats.forEach(function (p, i) {
+      var d = document.createElement("div");
+      d.className = "seat" + (s.phase === "PLAYING" && i === s.turn ? " turn" : "");
+      var n = document.createElement("div"); n.className = "n"; n.textContent = i === s.seat ? "أنت" : p.name;
+      var sc = document.createElement("div"); sc.className = "s"; sc.textContent = p.score;
+      var c = document.createElement("div"); c.className = "c"; c.textContent = p.count + " أحجار";
+      d.appendChild(n); d.appendChild(sc); d.appendChild(c);
+      seats.appendChild(d);
+    });
+
+    var status = $("status"), sub = $("sub");
+    status.className = "status" + (s.yourTurn ? " mine" : "");
+    if (s.phase === "PLAYING") {
+      status.textContent = s.yourTurn ? (s.mustDraw ? "ما عندك حجر يركب" : "دورك!") : "دور " + s.seats[s.turn].name;
+      sub.textContent = s.yourTurn && !s.mustDraw
+        ? (s.left < 0 ? "افتح اللعب بالحجر المضيء" : "اختر حجرًا مضيئًا")
+        : (s.mode === 2 ? "بالمخزن " + s.boneyard + " حجر" : "");
+      if (s.yourTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(120);
+      wasMyTurn = s.yourTurn;
+    } else {
+      status.textContent = "";
+      sub.textContent = "";
+      wasMyTurn = false;
+    }
+
+    var ends = $("ends");
+    ends.textContent = "";
+    if (s.left >= 0 && s.phase === "PLAYING") {
+      [["a", "الطرف الذهبي", s.left], ["b", "الطرف الأزرق", s.right]].forEach(function (e) {
+        var d = document.createElement("div");
+        d.className = "end " + e[0];
+        var t = document.createElement("span"); t.textContent = e[1];
+        d.appendChild(face(e[2], "mini")); d.appendChild(t);
+        ends.appendChild(d);
+      });
+    }
+
+    var hand = $("hand");
+    hand.textContent = "";
+    var chosen = null;
+    s.hand.forEach(function (tile) {
+      var b = document.createElement("button");
+      var ok = s.yourTurn && (tile.l || tile.r);
+      b.className = "tile" + (ok ? " ok" : "") + (tile.id === selected ? " sel" : "");
+      b.setAttribute("aria-label", tile.a + " و " + tile.b);
+      b.disabled = !ok;
+      b.appendChild(face(tile.a, "half"));
+      b.appendChild(face(tile.b, "half"));
+      b.onclick = function () { tap(tile); };
+      hand.appendChild(b);
+      if (tile.id === selected) chosen = tile;
+    });
+    if (!chosen || !s.yourTurn) selected = -1;
+    show("choose", !!chosen && s.yourTurn);
+    if (chosen) {
+      $("sideA").textContent = "على الذهبي (" + s.left + ")";
+      $("sideB").textContent = "على الأزرق (" + s.right + ")";
+      $("sideA").onclick = function () { play(chosen.id, 0); };
+      $("sideB").onclick = function () { play(chosen.id, 1); };
+    }
+    show("drawBtn", s.phase === "PLAYING" && s.mustDraw);
+
+    if (s.phase === "ROUND_END" || s.phase === "MATCH_END") {
+      var match = s.phase === "MATCH_END";
+      var w = match ? s.matchWinner : s.roundWinner;
+      var mine = w === s.seat;
+      $("overTitle").textContent = w < 0 ? "تعادل، الطاولة انسدّت"
+        : match ? (mine ? "فزت بالمباراة! 🏆" : "فاز " + s.seats[w].name + " بالمباراة")
+        : (mine ? "الجولة إلك!" : "الجولة لـ " + s.seats[w].name);
+      $("overSub").textContent = match ? "شوف التلفزيون: منو عليه الچاي؟"
+        : (w < 0 ? "ما أحد أخذ نقاط." : "+" + s.roundPoints + " نقطة" + (s.blocked ? " · الطاولة انسدّت" : ""))
+          + " · الجولة الجاية تبدأ بعد لحظات";
+    }
+  }
+
+  $("joinBtn").onclick = join;
+  $("name").addEventListener("keydown", function (e) { if (e.key === "Enter") join(); });
+  $("drawBtn").onclick = function () { post("/draw", { t: token }); };
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && token) poll(); });
+
+  if (token) { poll(); } else { state = { phase: "UNKNOWN" }; render(); }
+})();
+</script>
+</body>
+</html>

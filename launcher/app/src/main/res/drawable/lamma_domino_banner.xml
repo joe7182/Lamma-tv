@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lamma Dominoes tile: felt, a wooden rail, and the 6-5 and 3-3 bones. Drawn, so it carries no licence. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#FF2B1A12" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#FF0F3B3A" android:pathData="M10,10h300v160h-300z" />
+    <path android:fillColor="#FF17524F" android:pathData="M60,30h200v120h-200z" />
+    <!-- 6-5, lying -->
+    <path android:fillColor="#FFB9AD8F" android:pathData="M72,64h120a8,8 0,0 1,8 8v48a8,8 0,0 1,-8 8h-120a8,8 0,0 1,-8 -8v-48a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#FFF6EFDC" android:pathData="M72,58h120a8,8 0,0 1,8 8v48a8,8 0,0 1,-8 8h-120a8,8 0,0 1,-8 -8v-48a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#FF8F866F" android:pathData="M131,66h2v48h-2z" />
+    <path android:fillColor="#FF1C1A17" android:pathData="M82,74m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M98,74m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M114,74m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M82,106m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M98,106m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M114,106m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#FF1C1A17" android:pathData="M150,74m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M182,74m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M166,90m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M150,106m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M182,106m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <!-- 3-3, standing -->
+    <path android:fillColor="#FFB9AD8F" android:pathData="M216,36h40a8,8 0,0 1,8 8v104a8,8 0,0 1,-8 8h-40a8,8 0,0 1,-8 -8v-104a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#FFF6EFDC" android:pathData="M216,30h40a8,8 0,0 1,8 8v104a8,8 0,0 1,-8 8h-40a8,8 0,0 1,-8 -8v-104a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#FF8F866F" android:pathData="M216,89h40v2h-40z" />
+    <path android:fillColor="#FF1C1A17" android:pathData="M222,44m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M236,60m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M250,76m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M222,104m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M236,120m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M250,136m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#FFE9B949" android:pathData="M64,134h136v6h-136z" />
+</vector>
