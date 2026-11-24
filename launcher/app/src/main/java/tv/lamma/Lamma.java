@@ -86,8 +86,8 @@ public final class Lamma {
                 PrayerTimes.methodFor(city.country));
     }
 
-    /** "Next prayer: Maghrib 17:12 · Baghdad" for the card on Home, or null before a country is chosen. */
-    public static String nextPrayerLine(Context context) {
+    /** The next prayer's name and time, {@code {"Maghrib", "17:12"}}, or null before a country is chosen. */
+    public static String[] nextPrayer(Context context) {
         Cities.City city = city(context);
         int[] times = todayTimes(context);
         if (city == null || times == null) return null;
@@ -105,8 +105,7 @@ public final class Lamma {
         } else {
             minute = times[next];
         }
-        boolean ar = arabic(context);
-        return prayerName(context, next) + " " + PrayerTimes.clock(minute) + " · " + city.name(ar);
+        return new String[]{prayerName(context, next), PrayerTimes.clock(minute)};
     }
 
     public static boolean ramadan(LocalDate date) {

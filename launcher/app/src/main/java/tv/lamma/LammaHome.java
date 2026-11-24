@@ -1,33 +1,127 @@
 package tv.lamma;
 
-import android.content.Context;
+import android.app.Activity;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.gathin.tvhome.R;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import tv.lamma.core.Cities;
+import tv.lamma.core.LammaOccasion;
 import tv.lamma.core.Scoreboard;
 
-/** What Lamma adds to the card on Home: the next prayer, and who is making the tea this week. */
+/**
+ * Lamma's part of the Home header, under the clock: a greeting to the family's city and three small
+ * cards, each one gold icon and two lines. The next occasion, the next prayer, and who makes the tea.
+ * Home calls {@link #bind} about once a minute; everything else about the header is the launcher's.
+ */
 public final class LammaHome {
 
     private LammaHome() {
     }
 
-    /** One or two short lines, or "" when there is nothing to say yet. */
-    public static String extraLines(Context context) {
-        boolean ar = Lamma.arabic(context);
-        StringBuilder out = new StringBuilder();
-        String prayer = Lamma.nextPrayerLine(context);
-        if (prayer != null) out.append(ar ? "الصلاة القادمة: " : "Next prayer: ").append(prayer);
-        ZoneId zone = Lamma.zone(Lamma.country(context));
-        long today = LocalDate.now(zone == null ? ZoneId.systemDefault() : zone).toEpochDay();
-        List<Scoreboard.Row> week = Scoreboard.week(Lamma.prefs(context).getString(Lamma.SCORES_KEY, ""), today);
-        String tea = Scoreboard.teaMaker(week);
-        if (tea != null) {
-            if (out.length() > 0) out.append('\n');
-            out.append(ar ? "☕ الچاي هالأسبوع على " : "☕ Tea this week is on ").append(tea);
+    public static void bind(Activity home) {
+        View header = home.findViewById(R.id.lammaAgenda);
+        String country = Lamma.country(home);
+        ZoneId zone = Lamma.zone(country);
+        if (zone == null) {
+            header.setVisibility(View.GONE);
+            return;
         }
-        return out.toString();
+        boolean ar = Lamma.arabic(home);
+        Cities.City city = Lamma.city(home);
+        LocalDate today = LocalDate.now(zone);
+        mirror(home, ar);
+
+        ((TextView) home.findViewById(R.id.lammaGreeting)).setText(
+                greeting(ar, LocalTime.now(zone).getHour(), Lamma.ramadan(today), city == null ? "" : city.name(ar)));
+
+        LammaOccasion next = LammaOccasion.next(today);
+        int days = (int) ChronoUnit.DAYS.between(today, next.date);
+        String name;
+        switch (next.kind) {
+            case RAMADAN: name = home.getString(R.string.lamma_ramadan); break;
+            case FITR: name = home.getString(R.string.lamma_fitr); break;
+            case ADHA: name = home.getString(R.string.lamma_adha); break;
+            default: name = home.getString(R.string.lamma_year_end); break;
+        }
+        if (next.kind != LammaOccasion.Kind.YEAR_END) name += " · " + home.getString(R.string.lamma_estimate);
+        ((TextView) home.findViewById(R.id.lammaOccasionLabel)).setText(name);
+        ((TextView) home.findViewById(R.id.lammaOccasionValue)).setText(inDays(ar, days));
+
+        String[] prayer = Lamma.nextPrayer(home);
+        View prayerChip = home.findViewById(R.id.lammaChipPrayer);
+        prayerChip.setVisibility(prayer == null ? View.GONE : View.VISIBLE);
+        if (prayer != null) {
+            ((TextView) home.findViewById(R.id.lammaPrayerLabel)).setText(ar ? "الصلاة القادمة" : "Next prayer");
+            ((TextView) home.findViewById(R.id.lammaPrayerValue)).setText(prayer[0] + "  " + prayer[1]);
+        }
+
+        List<Scoreboard.Row> week = Scoreboard.week(Lamma.prefs(home).getString(Lamma.SCORES_KEY, ""),
+                today.toEpochDay());
+        String tea = Scoreboard.teaMaker(week);
+        View teaChip = home.findViewById(R.id.lammaChipTea);
+        teaChip.setVisibility(tea == null ? View.GONE : View.VISIBLE);
+        if (tea != null) {
+            ((TextView) home.findViewById(R.id.lammaTeaLabel)).setText(ar ? "چاي هالأسبوع" : "This week's tea");
+            ((TextView) home.findViewById(R.id.lammaTeaValue)).setText(ar ? "على " + tea : "is on " + tea);
+        }
+        header.setVisibility(View.VISIBLE);
+        Lamma.onHomeTick(home);
+    }
+
+    static String greeting(boolean ar, int hour, boolean ramadan, String city) {
+        String hello;
+        if (ramadan) {
+            hello = ar ? "رمضان كريم" : "Ramadan Kareem";
+        } else if (hour >= 5 && hour < 12) {
+            hello = ar ? "صباح الخير" : "Good morning";
+        } else if (hour >= 12 && hour < 23) {
+            hello = ar ? "مساء الخير" : (hour < 18 ? "Good afternoon" : "Good evening");
+        } else {
+            hello = ar ? "تصبحون على خير" : "Good night";
+        }
+        if (city.isEmpty()) return hello;
+        return ar ? hello + " يا أهل " + city : hello + ", " + city;
+    }
+
+    /** "Today", "Tomorrow", "In 39 days", with Arabic's own forms for two, a few and many. */
+    static String inDays(boolean ar, int days) {
+        if (days <= 0) return ar ? "اليوم" : "Today";
+        if (days == 1) return ar ? "غدًا" : "Tomorrow";
+        if (!ar) return "In " + days + " days";
+        if (days == 2) return "بعد يومين";
+        return "بعد " + days + (days <= 10 ? " أيام" : " يومًا");
+    }
+
+    /**
+     * The launcher lays everything out left to right whatever the language (it declares no RTL support), so
+     * for Arabic each card is turned round by hand, once: the icon to the right and the words aligned to it.
+     */
+    private static void mirror(Activity home, boolean ar) {
+        ViewGroup chips = home.findViewById(R.id.lammaChips);
+        Object done = chips.getTag();
+        if (Boolean.valueOf(ar).equals(done)) return;
+        chips.setTag(ar);
+        for (int i = 0; i < chips.getChildCount(); i++) {
+            LinearLayout chip = (LinearLayout) chips.getChildAt(i);
+            View icon = chip.findViewWithTag("icon");
+            LinearLayout words = chip.findViewWithTag("words");
+            chip.removeView(icon);
+            chip.addView(icon, ar ? chip.getChildCount() : 0);
+            words.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
+            for (int w = 0; w < words.getChildCount(); w++) {
+                ((TextView) words.getChildAt(w)).setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
+            }
+        }
     }
 }

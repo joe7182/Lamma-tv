@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lamma: Outfit has no Arabic letters, so Arabic fell back to the system's Naskh. In Arabic the whole
+     launcher uses IBM Plex Sans Arabic instead (SIL OFL 1.1, launcher/FONT-LICENSE-IBM-PLEX-ARABIC.txt). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ReferenceType">
+    <string name="font_body" translatable="false">@font/lamma_plex_regular</string>
+    <string name="font_regular" translatable="false">@font/lamma_plex_regular</string>
+    <string name="font_light" translatable="false">@font/lamma_plex_light</string>
+    <string name="font_extralight" translatable="false">@font/lamma_plex_light</string>
+    <string name="font_medium" translatable="false">@font/lamma_plex_medium</string>
+</resources>

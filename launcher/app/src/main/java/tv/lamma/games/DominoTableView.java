@@ -122,12 +122,12 @@ final class DominoTableView extends View {
     // ---- Lobby -------------------------------------------------------------------------------------
 
     private void drawLobby(Canvas c, float w, float h, float s) {
-        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(Color.WHITE);
         text.setTextSize(76 * s);
         c.drawText(t("دومينو لمّة", "Lamma Dominoes"), w / 2, 150 * s, text);
-        text.setTypeface(Typeface.DEFAULT);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         text.setTextSize(34 * s);
         text.setColor(MUTED);
         c.drawText(t("الطاولة على التلفزيون، وأحجارك على موبايلك", "The table is on the TV, your bones are on your phone"),
@@ -171,9 +171,9 @@ final class DominoTableView extends View {
         // Who is at the table.
         text.setColor(Color.WHITE);
         text.setTextSize(36 * s);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
         c.drawText(t("٢. على الطاولة", "2. At the table"), midX + colW / 2, top + 44 * s, text);
-        text.setTypeface(Typeface.DEFAULT);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         List<GameRoom.Player> people = room.people();
         int mode = room.mode();
         for (int i = 0; i < mode; i++) {
@@ -207,10 +207,10 @@ final class DominoTableView extends View {
         c.drawRoundRect(rect, 26 * s, 26 * s, paint);
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(GOLD);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
         text.setTextSize(44 * s);
         c.drawText(t("منو عليه الچاي؟", "Who makes the tea?"), x + colW / 2, top + 70 * s, text);
-        text.setTypeface(Typeface.DEFAULT);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         text.setColor(MUTED);
         text.setTextSize(24 * s);
         c.drawText(t("نتائج هذا الأسبوع، من السبت", "This week, since Saturday"), x + colW / 2, top + 110 * s, text);
@@ -271,7 +271,7 @@ final class DominoTableView extends View {
         drawChain(c, g.chain(), areaL, areaT, areaR, areaB, s);
 
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTypeface(Typeface.DEFAULT);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         if (g.chain().isEmpty() && playing) {
             text.setColor(MUTED);
             text.setTextSize(40 * s);
@@ -309,11 +309,11 @@ final class DominoTableView extends View {
             paint.setStyle(Paint.Style.FILL);
         }
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
         text.setColor(turn ? GOLD : Color.WHITE);
         text.setTextSize(34 * s);
         c.drawText(p.name, cx, cy - 28 * s, text);
-        text.setTypeface(Typeface.DEFAULT);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         text.setColor(Color.WHITE);
         text.setTextSize(28 * s);
         c.drawText(t(score + " نقطة", score + " pts"), cx, cy + 12 * s, text);
@@ -457,7 +457,7 @@ final class DominoTableView extends View {
         c.drawRoundRect(rect, 36 * s, 36 * s, paint);
         float y = h / 2 - bh / 2;
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
         text.setColor(GOLD);
         text.setTextSize(64 * s);
         int winner = match ? g.matchWinner() : g.roundWinner();
@@ -470,7 +470,7 @@ final class DominoTableView extends View {
             title = t("الجولة لـ " + seats[winner].name, seats[winner].name + " takes the round");
         }
         c.drawText(title, w / 2, y + 110 * s, text);
-        text.setTypeface(Typeface.DEFAULT);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         text.setColor(Color.WHITE);
         text.setTextSize(36 * s);
         String detail = winner < 0 ? t("ما أحد أخذ نقاط", "Nobody scores")
@@ -488,11 +488,11 @@ final class DominoTableView extends View {
         if (match) {
             text.setColor(Color.WHITE);
             text.setTextSize(46 * s);
-            text.setTypeface(Typeface.DEFAULT_BOLD);
+            text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
             c.drawText(teaMaker != null ? t("الچاي على " + teaMaker + " ☕", "Tea is on " + teaMaker + " ☕")
                     : t("منو عليه الچاي؟ العبوا بعد حتى يبيّن", "Who makes the tea? Play more to find out"),
                     w / 2, y + 340 * s, text);
-            text.setTypeface(Typeface.DEFAULT);
+            text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
             pill(c, t("اضغط OK لمباراة جديدة", "Press OK for a new match"), w / 2, y + 450 * s, 34 * s, GOLD, 0xFF2A1F05);
         } else {
             text.setTextSize(28 * s);
@@ -503,7 +503,7 @@ final class DominoTableView extends View {
 
     private void pill(Canvas c, String label, float cx, float cy, float size, int background, int colour) {
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
         text.setTextSize(size);
         float half = text.measureText(label) / 2 + size * 1.1f;
         paint.setStyle(Paint.Style.FILL);
@@ -512,6 +512,6 @@ final class DominoTableView extends View {
         c.drawRoundRect(rect, size * 0.95f, size * 0.95f, paint);
         text.setColor(colour);
         c.drawText(label, cx, cy, text);
-        text.setTypeface(Typeface.DEFAULT);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
     }
 }

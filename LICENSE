@@ -25,3 +25,10 @@ SOFTWARE.
 The Outfit typeface in launcher/app/src/main/res/font/outfit.ttf is copyright
 The Outfit Project Authors and licensed under the SIL Open Font License 1.1,
 see launcher/FONT-LICENSE-OFL.txt.
+
+The IBM Plex Sans Arabic typeface in launcher/app/src/main/res/font/lamma_plex_*.ttf is copyright
+IBM Corp. and licensed under the SIL Open Font License 1.1, see launcher/FONT-LICENSE-IBM-PLEX-ARABIC.txt.
+The files are unmodified copies from https://github.com/google/fonts (ofl/ibmplexsansarabic), renamed.
+
+Lamma's own code and drawings (launcher/app/src/main/java/tv/lamma, docs, tools) are
+Copyright (c) 2026 Yousif Al Jbouri, under the same MIT License as above.

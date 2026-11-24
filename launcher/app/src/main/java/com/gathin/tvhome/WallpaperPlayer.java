@@ -95,7 +95,10 @@ final class WallpaperPlayer {
             root.addView(image, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             if (files.isEmpty()) {
-                image.setImageResource(R.drawable.lamma_orbit);
+                // Lamma: with no theme picture, Home's backdrop is the living skyline of the family's country.
+                root.removeView(image);
+                root.addView(new tv.lamma.scene.SceneView(context), 0, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 root.setBackground(null);
             } else {
                 showFirst();

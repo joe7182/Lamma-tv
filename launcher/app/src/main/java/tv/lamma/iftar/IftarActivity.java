@@ -222,7 +222,7 @@ public final class IftarActivity extends Activity {
 
             // The words.
             text.setShadowLayer(h * 0.012f, 0, h * 0.004f, 0xAA000000);
-            text.setTypeface(Typeface.DEFAULT);
+            text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
             text.setAlpha(230);
             text.setTextSize(h * 0.045f);
             c.drawText(ar ? "رمضان كريم" : "Ramadan Kareem", w / 2, h * 0.13f, text);
@@ -232,10 +232,10 @@ public final class IftarActivity extends Activity {
                 c.drawText(ar ? (suhoor ? "باقي على الإمساك" : "باقي على الإفطار")
                         : (suhoor ? "Until Fajr" : "Until iftar"), w / 2, h * 0.30f, text);
                 long seconds = (left + 999) / 1000;
-                text.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+                text.setTypeface(tv.lamma.LammaFont.light(getContext()));
                 text.setTextSize(h * 0.26f);
                 c.drawText(String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60), w / 2, h * 0.56f, text);
-                text.setTypeface(Typeface.DEFAULT);
+                text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
                 text.setTextSize(h * 0.044f);
                 text.setAlpha(225);
                 c.drawText(ar ? (suhoor ? "تسحّروا فإن في السحور بركة" : "اللهم لك صمت، وعلى رزقك أفطرت")
@@ -243,11 +243,11 @@ public final class IftarActivity extends Activity {
                                 : "O Allah, for You I fasted and with Your provision I break my fast"),
                         w / 2, h * 0.68f, text);
             } else {
-                text.setTypeface(Typeface.DEFAULT_BOLD);
+                text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
                 text.setTextSize(h * 0.13f);
                 c.drawText(ar ? (suhoor ? "حان وقت الإمساك" : "حان وقت الإفطار")
                         : (suhoor ? "Time to stop eating" : "Time to break the fast"), w / 2, h * 0.46f, text);
-                text.setTypeface(Typeface.DEFAULT);
+                text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
                 text.setTextSize(h * 0.05f);
                 text.setAlpha(235);
                 c.drawText(ar ? (suhoor ? "نويت صوم غدٍ من شهر رمضان" : "ذهب الظمأ وابتلّت العروق وثبت الأجر إن شاء الله")

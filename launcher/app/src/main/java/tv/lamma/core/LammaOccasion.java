@@ -1,4 +1,4 @@
-package com.gathin.tvhome;
+package tv.lamma.core;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -6,18 +6,19 @@ import java.time.ZoneId;
 import java.time.chrono.HijrahDate;
 import java.time.temporal.ChronoField;
 
-final class LammaOccasion {
-    enum Kind { YEAR_END, RAMADAN, FITR, ADHA }
+/** The next occasion the family is waiting for: Ramadan, the two Eids, or New Year's Eve. */
+public final class LammaOccasion {
+    public enum Kind { YEAR_END, RAMADAN, FITR, ADHA }
 
-    final Kind kind;
-    final LocalDate date;
+    public final Kind kind;
+    public final LocalDate date;
 
     private LammaOccasion(Kind kind, LocalDate date) {
         this.kind = kind;
         this.date = date;
     }
 
-    static ZoneId zone(String country) {
+    public static ZoneId zone(String country) {
         switch (country) {
             case "IQ": return ZoneId.of("Asia/Baghdad");
             case "AE": return ZoneId.of("Asia/Dubai");
@@ -33,7 +34,7 @@ final class LammaOccasion {
         }
     }
 
-    static LammaOccasion next(LocalDate today) {
+    public static LammaOccasion next(LocalDate today) {
         LammaOccasion best = new LammaOccasion(Kind.YEAR_END, LocalDate.of(today.getYear(), 12, 31));
         try {
             int year = HijrahDate.from(today).get(ChronoField.YEAR);

@@ -127,6 +127,14 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Lamma: one country's backdrop at one time of day, for checking the drawings. It closes itself
+             at once unless the build is debuggable. -->
+        <activity
+            android:name="tv.lamma.scene.ScenePreviewActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|uiMode" />
         <!-- Lamma: the full-screen countdown to iftar and suhoor. -->
         <activity
             android:name="tv.lamma.iftar.IftarActivity"

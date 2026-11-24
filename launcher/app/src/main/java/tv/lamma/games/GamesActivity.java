@@ -70,6 +70,14 @@ public final class GamesActivity extends Activity {
             server = new PhoneServer(room, asset("lamma/phone.html"));
             server.start();
             if (address != null) url = "http://" + address + ":" + PhoneServer.PORT + "/?c=" + room.code();
+            // Debug builds only: an emulator sits behind its own network, so a test may name the address
+            // phones should use instead (the computer's, with a port it relays to the emulator).
+            String testHost = getIntent().getStringExtra("lamma_test_host");
+            boolean debuggable = (getApplicationInfo().flags
+                    & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            if (debuggable && testHost != null && testHost.matches("[0-9a-zA-Z.:-]{3,60}")) {
+                url = "http://" + testHost + "/?c=" + room.code();
+            }
         } catch (IOException e) {
             server = null;
         }

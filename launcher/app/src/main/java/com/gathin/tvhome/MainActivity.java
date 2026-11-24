@@ -2739,44 +2739,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void updateLammaOccasion() {
-        TextView card = findViewById(R.id.lammaOccasion);
-        View agenda = findViewById(R.id.lammaAgenda);
-        String country = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
-                .getString(LauncherSettingsActivity.COUNTRY_KEY, "");
-        java.time.ZoneId zone = LammaOccasion.zone(country);
-        if (zone == null) {
-            agenda.setVisibility(View.GONE);
-            return;
-        }
-        // Lamma: the next prayer and this week's tea maker under the occasion, and the iftar screen in Ramadan.
-        TextView extra = findViewById(R.id.lammaExtra);
-        String extraText = tv.lamma.LammaHome.extraLines(this);
-        extra.setText(extraText);
-        extra.setVisibility(extraText.isEmpty() ? View.GONE : View.VISIBLE);
-        tv.lamma.Lamma.onHomeTick(this);
-        LocalDate today = LocalDate.now(zone);
-        LammaOccasion next = LammaOccasion.next(today);
-        int days = (int) java.time.temporal.ChronoUnit.DAYS.between(today, next.date);
-        int name;
-        switch (next.kind) {
-            case RAMADAN: name = R.string.lamma_ramadan; break;
-            case FITR: name = R.string.lamma_fitr; break;
-            case ADHA: name = R.string.lamma_adha; break;
-            default: name = R.string.lamma_year_end; break;
-        }
-        String when = days == 0 ? getString(R.string.lamma_today)
-                : days == 1 ? getString(R.string.lamma_tomorrow)
-                : getString(R.string.lamma_days, days);
-        Locale language = getResources().getConfiguration().getLocales().get(0);
-        String label = new Locale("", country).getDisplayCountry(language) + " · " + when;
-        if (next.kind != LammaOccasion.Kind.YEAR_END) label += " · " + getString(R.string.lamma_estimate);
-        card.setText(name);
-        ((TextView) findViewById(R.id.lammaEventDetail)).setText(label);
-        ((TextView) findViewById(R.id.lammaEventDate)).setText(next.date.format(
-                java.time.format.DateTimeFormatter.ofPattern("d\nMMM", language)
-                        .withDecimalStyle(java.time.format.DecimalStyle.of(language))));
-        agenda.setLayoutDirection(android.text.TextUtils.getLayoutDirectionFromLocale(language));
-        agenda.setVisibility(View.VISIBLE);
+        // Lamma: the greeting and the cards under the clock (tv.lamma.LammaHome).
+        tv.lamma.LammaHome.bind(this);
     }
 
     private void updateGreeting() {

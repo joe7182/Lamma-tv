@@ -1,4 +1,4 @@
-package com.gathin.tvhome;
+package tv.lamma.core;
 
 import java.time.Instant;
 import java.time.LocalDate;
