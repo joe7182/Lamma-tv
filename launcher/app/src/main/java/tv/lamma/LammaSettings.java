@@ -70,6 +70,7 @@ public final class LammaSettings {
                         dialog.dismiss();
                     }).show();
         });
+        prayerRows(page, ar);
         TextView backdropRow = page.findViewById(R.id.lammaBackdropChoice);
         showBackdrop(page, backdropRow);
         backdropRow.setOnClickListener(v -> {
@@ -92,5 +93,108 @@ public final class LammaSettings {
                 // Removed since the page opened: nothing to open.
             }
         });
+    }
+
+    private static final String[] METHODS = {"auto", "MWL", "UMM_AL_QURA", "EGYPT", "GULF", "KUWAIT", "QATAR",
+            "DUBAI", "JORDAN", "JAFARI"};
+    private static final String[] METHODS_AR = {"تلقائي (طريقة البلد)", "رابطة العالم الإسلامي", "أم القرى",
+            "الهيئة المصرية", "الخليج", "الكويت", "قطر", "دبي", "الأردن", "الجعفري"};
+    private static final String[] METHODS_EN = {"Automatic (the country's)", "Muslim World League", "Umm al-Qura",
+            "Egyptian Authority", "Gulf", "Kuwait", "Qatar", "Dubai", "Jordan", "Jafari"};
+    private static final int[] FIVE = {tv.lamma.core.PrayerTimes.FAJR, tv.lamma.core.PrayerTimes.DHUHR,
+            tv.lamma.core.PrayerTimes.ASR, tv.lamma.core.PrayerTimes.MAGHRIB, tv.lamma.core.PrayerTimes.ISHA};
+    private static final int MOST_MINUTES = 15;
+
+    /** The three rows about prayer times: the convention, minutes to add, and the Hijri day. */
+    private static void prayerRows(Activity page, boolean ar) {
+        TextView methodRow = page.findViewById(R.id.lammaMethodChoice);
+        TextView offsetsRow = page.findViewById(R.id.lammaOffsetsChoice);
+        TextView hijriRow = page.findViewById(R.id.lammaHijriChoice);
+        String[] methodLabels = ar ? METHODS_AR : METHODS_EN;
+        showMethod(page, methodRow, methodLabels, ar);
+        showOffsets(page, offsetsRow, ar);
+        showHijri(page, hijriRow, ar);
+
+        methodRow.setOnClickListener(v -> new AlertDialog.Builder(page)
+                .setTitle(ar ? "طريقة حساب المواقيت" : "Prayer time method")
+                .setSingleChoiceItems(methodLabels, methodIndex(page), (dialog, index) -> {
+                    Lamma.prefs(page).edit().putString(Lamma.METHOD_KEY, METHODS[index]).apply();
+                    showMethod(page, methodRow, methodLabels, ar);
+                    dialog.dismiss();
+                }).show());
+
+        offsetsRow.setOnClickListener(v -> {
+            int[] offsets = Lamma.offsets(page);
+            String[] prayers = new String[5];
+            for (int i = 0; i < 5; i++) prayers[i] = Lamma.prayerName(page, FIVE[i]) + "  " + signed(offsets[i]);
+            new AlertDialog.Builder(page)
+                    .setTitle(ar ? "أي صلاة تعدّل؟" : "Which prayer?")
+                    .setItems(prayers, (dialog, prayer) -> {
+                        String[] minutes = new String[2 * MOST_MINUTES + 1];
+                        for (int i = 0; i < minutes.length; i++) {
+                            int m = i - MOST_MINUTES;
+                            minutes[i] = m == 0 ? (ar ? "بلا تعديل" : "No change")
+                                    : signed(m) + (ar ? " دقيقة" : " min");
+                        }
+                        new AlertDialog.Builder(page)
+                                .setTitle(Lamma.prayerName(page, FIVE[prayer]))
+                                .setSingleChoiceItems(minutes, clamp(offsets[prayer]) + MOST_MINUTES, (inner, index) -> {
+                                    int[] now = Lamma.offsets(page);
+                                    now[prayer] = index - MOST_MINUTES;
+                                    Lamma.prefs(page).edit().putString(Lamma.OFFSETS_KEY,
+                                            now[0] + "," + now[1] + "," + now[2] + "," + now[3] + "," + now[4]).apply();
+                                    showOffsets(page, offsetsRow, ar);
+                                    inner.dismiss();
+                                }).show();
+                    }).show();
+        });
+
+        hijriRow.setOnClickListener(v -> {
+            // As the calendar, then a day ahead, then a day behind, and round again.
+            int now = Lamma.hijriShift(page);
+            Lamma.prefs(page).edit().putInt(Lamma.HIJRI_KEY, now == 0 ? 1 : now == 1 ? -1 : 0).apply();
+            showHijri(page, hijriRow, ar);
+        });
+    }
+
+    private static int clamp(int minutes) {
+        return Math.max(-MOST_MINUTES, Math.min(MOST_MINUTES, minutes));
+    }
+
+    private static String signed(int minutes) {
+        // Left-to-right mark first, so the sign stays in front of the number in an Arabic line.
+        return minutes == 0 ? "0" : "\u200E" + (minutes > 0 ? "+" : "\u2212") + Math.abs(minutes);
+    }
+
+    private static int methodIndex(Activity page) {
+        String saved = Lamma.prefs(page).getString(Lamma.METHOD_KEY, "auto");
+        for (int i = 0; i < METHODS.length; i++) if (METHODS[i].equals(saved)) return i;
+        return 0;
+    }
+
+    private static void showMethod(Activity page, TextView row, String[] labels, boolean ar) {
+        row.setText((ar ? "طريقة حساب المواقيت · " : "Prayer time method · ") + labels[methodIndex(page)]);
+    }
+
+    private static void showOffsets(Activity page, TextView row, boolean ar) {
+        int[] offsets = Lamma.offsets(page);
+        StringBuilder text = new StringBuilder(ar ? "تعديل المواقيت بالدقائق · " : "Minutes to add · ");
+        boolean any = false;
+        for (int i = 0; i < 5; i++) {
+            if (offsets[i] == 0) continue;
+            if (any) text.append(ar ? "، " : ", ");
+            text.append(Lamma.prayerName(page, FIVE[i])).append(' ').append(signed(offsets[i]));
+            any = true;
+        }
+        if (!any) text.append(ar ? "بلا تعديل" : "none");
+        row.setText(text);
+    }
+
+    private static void showHijri(Activity page, TextView row, boolean ar) {
+        int shift = Lamma.hijriShift(page);
+        String state = shift == 0 ? (ar ? "حسب تقويم أم القرى" : "as the Umm al-Qura calendar")
+                : shift > 0 ? (ar ? "متقدّم يومًا (رمضان بدأ أبكر عندنا)" : "a day ahead (the month began earlier here)")
+                : (ar ? "متأخر يومًا (رمضان بدأ بعدها بيوم عندنا)" : "a day behind (the month began later here)");
+        row.setText((ar ? "اليوم الهجري · " : "Hijri day · ") + state);
     }
 }

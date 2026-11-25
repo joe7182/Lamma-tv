@@ -187,7 +187,22 @@ public final class Lamma {
         return new String[]{prayerName(context, next), PrayerTimes.clock(minute)};
     }
 
+    private static boolean debuggable(Context context) {
+        return (context.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    /**
+     * The minute of the day in the zone. A debug build can be told a minute to pretend it is
+     * (lamma_test_minute), which is how the adhan and the iftar countdown are watched without waiting.
+     */
+    static int nowMinute(Context context, ZoneId zone) {
+        int test = debuggable(context) ? prefs(context).getInt("lamma_test_minute", -1) : -1;
+        return test >= 0 && test < 24 * 60 ? test : LocalTime.now(zone).toSecondOfDay() / 60;
+    }
+
     public static boolean ramadan(Context context, LocalDate date) {
+        // Debug builds only: pretend it is Ramadan (lamma_test_ramadan).
+        if (debuggable(context) && prefs(context).getBoolean("lamma_test_ramadan", false)) return true;
         try {
             return HijrahDate.from(date.plusDays(hijriShift(context))).get(ChronoField.MONTH_OF_YEAR) == 9;
         } catch (RuntimeException e) {
@@ -204,11 +219,11 @@ public final class Lamma {
         if (city == null) return;
         ZoneId zone = zone(city.country);
         LocalDate today = LocalDate.now(zone);
-        LammaAdhan.onTick(home, today, LocalTime.now(zone).toSecondOfDay() / 60);
+        int now = nowMinute(home, zone);
+        LammaAdhan.onTick(home, today, now);
         if (!ramadan(home, today)) return;
         int[] times = todayTimes(home);
         if (times == null) return;
-        int now = LocalTime.now(zone).toSecondOfDay() / 60;
         int kind;
         if (now >= times[PrayerTimes.MAGHRIB] - IFTAR_LEAD_MINUTES && now < times[PrayerTimes.MAGHRIB]) {
             kind = PrayerTimes.MAGHRIB;

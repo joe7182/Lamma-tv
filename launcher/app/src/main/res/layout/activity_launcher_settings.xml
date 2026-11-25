@@ -33,6 +33,22 @@
             android:layout_marginTop="10dp"
             android:text="@string/lamma_choose_city" />
 
+        <!-- Lamma: prayer-time convention, minute adjustments and the Hijri day; text set in LammaSettings. -->
+        <TextView
+            android:id="@+id/lammaMethodChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp" />
+
+        <TextView
+            android:id="@+id/lammaOffsetsChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp" />
+
+        <TextView
+            android:id="@+id/lammaHijriChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp" />
+
         <TextView
             android:id="@+id/lammaBackdropChoice"
             style="@style/SettingsRow"

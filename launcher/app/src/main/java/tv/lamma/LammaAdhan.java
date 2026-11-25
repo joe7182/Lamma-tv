@@ -19,7 +19,8 @@ import tv.lamma.core.PrayerTimes;
  * the launcher's own files folder; `lamma.py adhan --file` copies it there). Lamma ships no recording.
  *
  * It sounds only while Home is on screen, at Dhuhr, Asr, Maghrib and Isha, once each; Fajr is left silent.
- * Any app that starts playing takes the sound away and the call stops. Without a file nothing happens.
+ * It stops when anything else is opened over Home, or when another app takes the sound. Without a file
+ * nothing happens.
  */
 final class LammaAdhan {
 
@@ -59,6 +60,7 @@ final class LammaAdhan {
                 Toast.makeText(home, Lamma.arabic(home) ? "حان الآن موعد أذان " + name : "It is time for " + name,
                         Toast.LENGTH_LONG).show();
                 play(home.getApplicationContext(), file);
+                stopWhenLeft(home);
                 return;
             }
         } catch (RuntimeException e) {
@@ -93,6 +95,24 @@ final class LammaAdhan {
             mp.release();
             audio.abandonAudioFocusRequest(request);
         }
+    }
+
+    /** The call is for people looking at Home: opening anything else ends it. */
+    private static void stopWhenLeft(Activity home) {
+        home.getApplication().registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityPaused(Activity activity) {
+                if (activity != home) return;
+                stop();
+                home.getApplication().unregisterActivityLifecycleCallbacks(this);
+            }
+
+            @Override public void onActivityCreated(Activity activity, android.os.Bundle state) { }
+            @Override public void onActivityStarted(Activity activity) { }
+            @Override public void onActivityResumed(Activity activity) { }
+            @Override public void onActivityStopped(Activity activity) { }
+            @Override public void onActivitySaveInstanceState(Activity activity, android.os.Bundle state) { }
+            @Override public void onActivityDestroyed(Activity activity) { }
+        });
     }
 
     private static synchronized void stop() {
