@@ -80,7 +80,9 @@ public final class Lamma {
     public static int tileRank(String activityClass) {
         if ("tv.lamma.games.Domino".equals(activityClass)) return 0;
         if ("tv.lamma.games.Mheibes".equals(activityClass)) return 1;
-        if ("tv.lamma.games.Wheel".equals(activityClass)) return 2;
+        if ("tv.lamma.games.Charades".equals(activityClass)) return 2;
+        if ("tv.lamma.games.Proverbs".equals(activityClass)) return 3;
+        if ("tv.lamma.games.Wheel".equals(activityClass)) return 4;
         return 9;
     }
 

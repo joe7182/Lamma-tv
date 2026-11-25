@@ -18,9 +18,6 @@
     <string name="lamma_backdrop_word_still">ثابتة</string>
     <string name="lamma_iftar_preview">معاينة وضع الإفطار</string>
     <string name="lamma_domino">ألعاب لمّة</string>
-    <string name="lamma_game_domino">دومينو</string>
-    <string name="lamma_game_mheibes">محيبس</string>
-    <string name="lamma_game_wheel">دولاب القرار</string>
     <string name="choose_country">اختر دولتك</string>
     <string name="current_country">الدولة · %1$s</string>
     <string name="app_name">لمّة</string>

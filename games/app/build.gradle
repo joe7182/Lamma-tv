@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Lamma's games as an app of their own. It is not a home screen and needs nothing from the launcher:
+// if a game fails, Home is untouched, and the games can be installed on a TV without adb.
+android {
+    namespace 'tv.lamma.games'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'tv.lamma.games'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Sideloaded, not published yet: signed with the debug key so it installs over a debug build.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Draws the QR code a phone scans to join a game (Apache-2.0). Encoder only; R8 drops the readers.
+    implementation 'com.google.zxing:core:3.5.3'
+    testImplementation 'junit:junit:4.13.2'
+}

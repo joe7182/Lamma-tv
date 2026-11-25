@@ -30,3 +30,6 @@ cleanup/backup/
 cleanup/shots/
 cleanup/work/
 __pycache__/
+
+# full-size storyboard originals (large PNGs) stay local
+marketing/reel-storyboard/source/

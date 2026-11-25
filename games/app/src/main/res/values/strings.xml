@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="lamma_games">ألعاب لمّة</string>
+    <string name="lamma_game_domino">دومينو</string>
+    <string name="lamma_game_mheibes">محيبس</string>
+    <string name="lamma_game_charades">بدون كلام</string>
+    <string name="lamma_game_proverbs">كمّل المثل</string>
+    <string name="lamma_game_wheel">دولاب القرار</string>
+</resources>

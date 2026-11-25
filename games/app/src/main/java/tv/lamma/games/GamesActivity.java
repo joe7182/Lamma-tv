@@ -16,7 +16,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
-import tv.lamma.Lamma;
 import tv.lamma.core.Domino;
 import tv.lamma.core.GameRoom;
 import tv.lamma.core.Scoreboard;
@@ -59,7 +58,14 @@ public final class GamesActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         room = new GameRoom(new SecureRandom());
         room.setKind(kindOf(getIntent()));
-        view = new DominoTableView(this, Lamma.arabic(this));
+        try {
+            room.setContent(
+                    tv.lamma.core.Content.words(new String(asset("lamma/words-ar.txt"), "UTF-8")),
+                    tv.lamma.core.Content.proverbs(new String(asset("lamma/proverbs-ar.txt"), "UTF-8")));
+        } catch (IOException e) {
+            // Without the lists the two word games refuse to start; the others are unaffected.
+        }
+        view = new DominoTableView(this, Games.arabic(this));
         setContentView(view);
         refreshWeek();
     }
@@ -102,6 +108,8 @@ public final class GamesActivity extends Activity {
         if (name.endsWith(".Mheibes")) return GameRoom.Kind.MHEIBES;
         if (name.endsWith(".Wheel")) return GameRoom.Kind.WHEEL;
         if (name.endsWith(".Domino")) return GameRoom.Kind.DOMINO;
+        if (name.endsWith(".Charades")) return GameRoom.Kind.CHARADES;
+        if (name.endsWith(".Proverbs")) return GameRoom.Kind.PROVERBS;
         return null;
     }
 
@@ -125,7 +133,14 @@ public final class GamesActivity extends Activity {
     /** Runs five times a second: paces the bots, moves on after a round, and redraws when the room changed. */
     private void step() {
         long now = System.currentTimeMillis();
+        room.tick(now);
         GameRoom.Phase phase = room.phase();
+        // The word games run against a clock, so their screen is redrawn on every tick while they play.
+        GameRoom.Kind playing = room.kind();
+        if (phase == GameRoom.Phase.PLAYING
+                && (playing == GameRoom.Kind.CHARADES || playing == GameRoom.Kind.PROVERBS)) {
+            view.invalidate();
+        }
         if (phase == GameRoom.Phase.PLAYING && room.botToMove()) {
             if (botDue == 0) {
                 botDue = now + BOT_THINK_MILLIS;
@@ -176,7 +191,7 @@ public final class GamesActivity extends Activity {
                 GameRoom.Player[] seats = room.seats();
                 int seat = game.lastPassSeat();
                 if (seat >= 0 && seat < seats.length && room.phase() == GameRoom.Phase.PLAYING) {
-                    view.setToast(Lamma.arabic(this) ? seats[seat].name + " ما عنده حجر، راح دوره"
+                    view.setToast(Games.arabic(this) ? seats[seat].name + " ما عنده حجر، راح دوره"
                             : seats[seat].name + " has no bone and passes");
                     toastUntil = now + TOAST_MILLIS;
                 }
@@ -186,25 +201,25 @@ public final class GamesActivity extends Activity {
     }
 
     private long today() {
-        ZoneId zone = Lamma.zone(Lamma.country(this));
+        ZoneId zone = ZoneId.systemDefault();
         return LocalDate.now(zone == null ? ZoneId.systemDefault() : zone).toEpochDay();
     }
 
     private void recordMatch() {
-        SharedPreferences prefs = Lamma.prefs(this);
-        String stored = Scoreboard.add(prefs.getString(Lamma.SCORES_KEY, ""), today(), room.matchWinnerNames(),
+        SharedPreferences prefs = Games.prefs(this);
+        String stored = Scoreboard.add(prefs.getString(Games.SCORES_KEY, ""), today(), room.matchWinnerNames(),
                 room.peopleNames());
-        prefs.edit().putString(Lamma.SCORES_KEY, stored).apply();
+        prefs.edit().putString(Games.SCORES_KEY, stored).apply();
         refreshWeek();
     }
 
     private void refreshWeek() {
-        List<Scoreboard.Row> week = Scoreboard.week(Lamma.prefs(this).getString(Lamma.SCORES_KEY, ""), today());
+        List<Scoreboard.Row> week = Scoreboard.week(Games.prefs(this).getString(Games.SCORES_KEY, ""), today());
         view.setWeek(week, Scoreboard.teaMaker(week));
     }
 
     private void say(String arabic, String english) {
-        view.setToast(Lamma.arabic(this) ? arabic : english);
+        view.setToast(Games.arabic(this) ? arabic : english);
         toastUntil = System.currentTimeMillis() + TOAST_MILLIS;
     }
 
@@ -221,6 +236,9 @@ public final class GamesActivity extends Activity {
                     if (room.start()) {
                         matchRecorded = false;
                         seenPasses = 0;
+                    } else if (room.people().size() >= room.peopleNeeded()
+                            && (kind == GameRoom.Kind.CHARADES || kind == GameRoom.Kind.PROVERBS)) {
+                        say("قائمة الكلمات ما انقرت. أعد تثبيت لمّة", "The word list could not be read");
                     } else if (kind == GameRoom.Kind.DOMINO && room.people().size() > 4) {
                         say("الدومينو لأربعة بالأكثر. اختاروا المحيبس", "Dominoes seats four. Try Mheibes");
                     } else {
@@ -238,14 +256,14 @@ public final class GamesActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 // The arrows are drawn left and right of the game's name; in Arabic "next" is to the left.
                 if (phase == GameRoom.Phase.LOBBY) {
-                    boolean forward = (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) != Lamma.arabic(this);
+                    boolean forward = (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) != Games.arabic(this);
                     room.cycleKind(forward ? 1 : -1);
                 }
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (phase == GameRoom.Phase.LOBBY && kind == GameRoom.Kind.DOMINO) {
-                    room.setMode(room.mode() == 2 ? 4 : 2);
+                if (phase == GameRoom.Phase.LOBBY) {
+                    room.option(keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
                 } else if (wheel) {
                     room.wheelQuestion(keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
                 }

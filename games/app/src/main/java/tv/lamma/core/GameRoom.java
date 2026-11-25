@@ -9,14 +9,15 @@ import java.util.Random;
  * Every method is synchronized and every change bumps {@link #version()}, which a phone's waiting request
  * and the TV's redraw both watch. Pure Java; the HTTP side lives in tv.lamma.games.
  *
- * Three games use it: dominoes (seats, bots for the empty ones), Mheibes (two teams of people) and the
- * decision wheel (the people's names, one spin at a time).
+ * Five games use it: dominoes (seats, bots for the empty ones), Mheibes (two teams of people), charades
+ * (a word on the actor's phone only), the proverb quiz (four endings on every phone) and the decision wheel
+ * (the people's names, one spin at a time).
  */
 public final class GameRoom {
 
     public enum Phase { LOBBY, PLAYING, ROUND_END, MATCH_END }
 
-    public enum Kind { DOMINO, MHEIBES, WHEEL }
+    public enum Kind { DOMINO, MHEIBES, CHARADES, PROVERBS, WHEEL }
 
     public static final class Player {
         public final String name, token;
@@ -42,6 +43,12 @@ public final class GameRoom {
     private Kind kind = Kind.DOMINO;
     private Domino game;
     private Mheibes mheibes;
+    private Charades charades;
+    private ProverbQuiz quiz;
+    private java.util.Map<String, List<String>> words = new java.util.LinkedHashMap<>();
+    private List<ProverbQuiz.Proverb> proverbs = new ArrayList<>();
+    /** Which section of words charades plays from; -1 is all of them. */
+    private int category = -1;
     private Phase phase = Phase.LOBBY;
     private int mode = 2;
     private long version = 1;
@@ -82,6 +89,27 @@ public final class GameRoom {
 
     public synchronized Mheibes mheibes() {
         return mheibes;
+    }
+
+    public synchronized Charades charades() {
+        return charades;
+    }
+
+    public synchronized ProverbQuiz quiz() {
+        return quiz;
+    }
+
+    /** The lists the word games play from (Content reads them from the app's text files). */
+    public synchronized void setContent(java.util.Map<String, List<String>> words,
+                                        List<ProverbQuiz.Proverb> proverbs) {
+        this.words = new java.util.LinkedHashMap<>(words);
+        this.proverbs = new ArrayList<>(proverbs);
+    }
+
+    /** The name of the section charades will play from, or "" for all of them. */
+    public synchronized String categoryName() {
+        if (category < 0 || category >= words.size()) return "";
+        return new ArrayList<>(words.keySet()).get(category);
     }
 
     public synchronized List<Player> people() {
@@ -128,7 +156,21 @@ public final class GameRoom {
 
     /** How many people the chosen game needs before it can start. */
     public synchronized int peopleNeeded() {
-        return kind == Kind.DOMINO ? 1 : 2;
+        return kind == Kind.DOMINO || kind == Kind.PROVERBS ? 1 : 2;
+    }
+
+    /**
+     * The up and down keys in the lobby: two or four seats for dominoes, the section of words for
+     * charades (all, then each section in turn). The other games have nothing to choose.
+     */
+    public synchronized void option(int step) {
+        if (phase != Phase.LOBBY) return;
+        if (kind == Kind.DOMINO) {
+            setMode(mode == 2 ? 4 : 2);
+        } else if (kind == Kind.CHARADES && !words.isEmpty()) {
+            category = Math.floorMod(category + 1 + step, words.size() + 1) - 1;
+            changed();
+        }
     }
 
     /** Dominoes: two or four seats; three or four people force four. Only in the lobby. */
@@ -175,6 +217,20 @@ public final class GameRoom {
             case MHEIBES:
                 mheibes = new Mheibes(people.size(), MHEIBES_TARGET);
                 break;
+            case CHARADES: {
+                List<String> pool = new ArrayList<>();
+                String only = categoryName();
+                for (java.util.Map.Entry<String, List<String>> section : words.entrySet()) {
+                    if (only.isEmpty() || only.equals(section.getKey())) pool.addAll(section.getValue());
+                }
+                if (pool.isEmpty()) return false;
+                charades = new Charades(people.size(), pool, random);
+                break;
+            }
+            case PROVERBS:
+                if (proverbs.size() < ProverbQuiz.OPTIONS) return false;
+                quiz = new ProverbQuiz(people.size(), proverbs, random, System.currentTimeMillis());
+                break;
             case WHEEL:
                 wheelWinner = -1;
                 wheelSpinning = false;
@@ -203,6 +259,8 @@ public final class GameRoom {
         phase = Phase.LOBBY;
         game = null;
         mheibes = null;
+        charades = null;
+        quiz = null;
         wheelWinner = -1;
         wheelSpinning = false;
         seats = new Player[0];
@@ -216,6 +274,12 @@ public final class GameRoom {
         if (kind == Kind.MHEIBES) {
             mheibes.next();
             phase = mheibes.stage() == Mheibes.Stage.OVER ? Phase.MATCH_END : Phase.PLAYING;
+        } else if (kind == Kind.CHARADES) {
+            charades.next();
+            phase = charades.stage() == Charades.Stage.OVER ? Phase.MATCH_END : Phase.PLAYING;
+        } else if (kind == Kind.PROVERBS) {
+            quiz.next(System.currentTimeMillis());
+            phase = quiz.stage() == ProverbQuiz.Stage.OVER ? Phase.MATCH_END : Phase.PLAYING;
         } else {
             game.deal();
             phase = Phase.PLAYING;
@@ -265,9 +329,28 @@ public final class GameRoom {
      * hand number, or {@code spin}. False when it is not that person's move.
      */
     public synchronized boolean act(String token, String action, int index) {
+        return act(token, action, index, System.currentTimeMillis());
+    }
+
+    /** As above, at a given time: charades and the quiz run against the clock. */
+    public synchronized boolean act(String token, String action, int index, long now) {
         int player = indexOf(token);
         if (player < 0 || phase != Phase.PLAYING || action == null) return false;
         if (kind == Kind.WHEEL) return "spin".equals(action) && spin();
+        if (kind == Kind.CHARADES) {
+            boolean done = "begin".equals(action) ? charades.begin(player, now)
+                    : "got".equals(action) ? charades.got(player, now)
+                    : "skip".equals(action) && charades.skip(player, now);
+            if (charades.stage() == Charades.Stage.TURN_END) phase = Phase.ROUND_END;
+            if (done || phase == Phase.ROUND_END) changed();
+            return done;
+        }
+        if (kind == Kind.PROVERBS) {
+            boolean done = "answer".equals(action) && quiz.answer(player, index, now);
+            if (quiz.stage() == ProverbQuiz.Stage.REVEAL) phase = Phase.ROUND_END;
+            if (done || phase == Phase.ROUND_END) changed();
+            return done;
+        }
         if (kind != Kind.MHEIBES) return false;
         boolean ok;
         switch (action) {
@@ -280,6 +363,16 @@ public final class GameRoom {
         if (mheibes.stage() == Mheibes.Stage.REVEAL) phase = Phase.ROUND_END;
         changed();
         return true;
+    }
+
+    /** Lets the clock end a charades turn or a quiz question. The TV calls it several times a second. */
+    public synchronized void tick(long now) {
+        if (phase != Phase.PLAYING) return;
+        boolean ended = (kind == Kind.CHARADES && charades.tick(now)) || (kind == Kind.PROVERBS && quiz.tick(now));
+        if (ended) {
+            phase = Phase.ROUND_END;
+            changed();
+        }
     }
 
     /** Sets the wheel turning towards a name chosen now. The TV calls {@link #wheelLanded} when it stops. */
@@ -336,6 +429,13 @@ public final class GameRoom {
         List<String> names = new ArrayList<>();
         if (kind == Kind.MHEIBES && mheibes != null && mheibes.winner() >= 0) {
             for (int p : mheibes.team(mheibes.winner())) names.add(people.get(p).name);
+        } else if (kind == Kind.CHARADES && charades != null) {
+            List<Integer> sides = charades.winners();
+            for (int p = 0; p < people.size(); p++) {
+                if (sides.contains(charades.sideOf(p))) names.add(people.get(p).name);
+            }
+        } else if (kind == Kind.PROVERBS && quiz != null) {
+            for (int p : quiz.winners()) names.add(people.get(p).name);
         } else if (kind == Kind.DOMINO && game != null && game.matchWinner() >= 0) {
             Player p = seats[game.matchWinner()];
             if (!p.bot) names.add(p.name);
@@ -362,6 +462,8 @@ public final class GameRoom {
             if (kind == Kind.DOMINO && game != null && me.seat >= 0) dominoJson(j, me);
             if (kind == Kind.MHEIBES && mheibes != null) mheibesJson(j, people.indexOf(me));
             if (kind == Kind.WHEEL) wheelJson(j);
+            if (kind == Kind.CHARADES && charades != null) charadesJson(j, people.indexOf(me));
+            if (kind == Kind.PROVERBS && quiz != null) quizJson(j, people.indexOf(me));
         }
         return j.append('}').toString();
     }
@@ -435,6 +537,65 @@ public final class GameRoom {
             j.append(']');
         }
         j.append("]}");
+    }
+
+    private void charadesJson(StringBuilder j, int me) {
+        Charades c = charades;
+        boolean shown = c.stage() == Charades.Stage.TURN_END || c.stage() == Charades.Stage.OVER;
+        boolean actor = me == c.actor();
+        j.append(",\"c\":{\"stage\":\"").append(c.stage()).append("\",\"teams\":").append(c.teams)
+                .append(",\"turn\":").append(c.turn()).append(",\"turns\":").append(c.totalTurns)
+                .append(",\"actor\":\"").append(people.get(c.actor()).name)
+                .append("\",\"iAct\":").append(actor && !shown)
+                .append(",\"mySide\":").append(c.sideOf(me)).append(",\"side\":").append(c.side())
+                .append(",\"ms\":").append(c.millisLeft(System.currentTimeMillis()))
+                // Only the actor's phone gets the word while it is being acted.
+                .append(",\"word\":\"").append(actor && c.stage() == Charades.Stage.ACTING ? c.word() : "")
+                .append("\",\"category\":\"").append(categoryName()).append("\",\"scores\":[");
+        for (int i = 0; i < c.sides(); i++) {
+            if (i > 0) j.append(',');
+            j.append(c.score(i));
+        }
+        j.append("],\"got\":[");
+        for (int i = 0; i < c.gotThisTurn().size(); i++) {
+            if (i > 0) j.append(',');
+            j.append('"').append(c.gotThisTurn().get(i)).append('"');
+        }
+        j.append("],\"missed\":[");
+        if (shown) {
+            for (int i = 0; i < c.skippedThisTurn().size(); i++) {
+                if (i > 0) j.append(',');
+                j.append('"').append(c.skippedThisTurn().get(i)).append('"');
+            }
+        }
+        j.append("],\"winners\":[");
+        List<Integer> winners = c.winners();
+        for (int i = 0; i < winners.size(); i++) {
+            if (i > 0) j.append(',');
+            j.append(winners.get(i));
+        }
+        j.append("]}");
+    }
+
+    private void quizJson(StringBuilder j, int me) {
+        ProverbQuiz q = quiz;
+        boolean shown = q.stage() != ProverbQuiz.Stage.ASKING;
+        j.append(",\"q\":{\"stage\":\"").append(q.stage()).append("\",\"n\":").append(q.number())
+                .append(",\"of\":").append(q.questions())
+                .append(",\"start\":\"").append(q.proverb().start)
+                .append("\",\"ms\":").append(q.millisLeft(System.currentTimeMillis()))
+                .append(",\"mine\":").append(q.answerOf(me))
+                // The right ending and the meaning reach the phones only after the answers are in.
+                .append(",\"right\":").append(shown ? q.rightOption() : -1)
+                .append(",\"meaning\":\"").append(shown ? q.proverb().meaning : "")
+                .append("\",\"gained\":").append(q.gainedBy(me))
+                .append(",\"score\":").append(q.score(me)).append(",\"options\":[");
+        String[] options = q.options();
+        for (int i = 0; i < options.length; i++) {
+            if (i > 0) j.append(',');
+            j.append('"').append(options[i]).append('"');
+        }
+        j.append("],\"winner\":").append(q.winners().contains(me)).append('}');
     }
 
     private void wheelJson(StringBuilder j) {

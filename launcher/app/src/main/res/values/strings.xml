@@ -17,9 +17,6 @@
     <string name="lamma_backdrop_word_still">still</string>
     <string name="lamma_iftar_preview">Preview iftar mode</string>
     <string name="lamma_domino">Lamma Games</string>
-    <string name="lamma_game_domino">Dominoes</string>
-    <string name="lamma_game_mheibes">Mheibes</string>
-    <string name="lamma_game_wheel">Decision Wheel</string>
     <string name="choose_country">Choose your country</string>
     <string name="current_country">Country · %1$s</string>
     <string name="app_name">Lamma</string>

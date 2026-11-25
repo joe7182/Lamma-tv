@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+
+    <!-- The games screen serves a page to phones on the home network while it is open (PhoneServer).
+         Android asks for INTERNET to open any socket; the app makes no outgoing connection. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/lamma_games"
+        android:icon="@drawable/lamma_icon"
+        android:banner="@drawable/lamma_banner"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+
+        <!-- The activity itself has no tile; each game below is an alias with its own name and banner.
+             GamesActivity reads which alias opened it and starts the lobby on that game. -->
+        <activity
+            android:name="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_games"
+            android:banner="@drawable/lamma_banner"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|uiMode|locale|layoutDirection">
+            <!-- So a phone or tablet launcher lists the app too. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name="tv.lamma.games.Domino"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_domino"
+            android:banner="@drawable/lamma_game_domino"
+            android:icon="@drawable/lamma_game_domino">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="tv.lamma.games.Mheibes"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_mheibes"
+            android:banner="@drawable/lamma_game_mheibes"
+            android:icon="@drawable/lamma_game_mheibes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="tv.lamma.games.Charades"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_charades"
+            android:banner="@drawable/lamma_game_charades"
+            android:icon="@drawable/lamma_game_charades">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="tv.lamma.games.Proverbs"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_proverbs"
+            android:banner="@drawable/lamma_game_proverbs"
+            android:icon="@drawable/lamma_game_proverbs">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="tv.lamma.games.Wheel"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_wheel"
+            android:banner="@drawable/lamma_game_wheel"
+            android:icon="@drawable/lamma_game_wheel">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Read-only: this week's tea maker, for the Lamma home screen's card. -->
+        <provider
+            android:name="tv.lamma.games.ScoresProvider"
+            android:authorities="tv.lamma.games.scores"
+            android:exported="true" />
+    </application>
+</manifest>

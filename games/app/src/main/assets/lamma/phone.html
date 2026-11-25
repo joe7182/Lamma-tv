@@ -112,6 +112,20 @@
   .question { text-align: center; font-size: 26px; font-weight: 800; margin-top: 18px; }
   .spin { font-size: 24px; padding: 22px; margin-top: 22px; }
   button:disabled { opacity: .5; }
+  .clock { text-align: center; font-size: 54px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .clock.low { color: #ff8a7a; }
+  .word { margin-top: 14px; padding: 26px 14px; border-radius: 18px; text-align: center; font-size: 40px;
+    font-weight: 800; line-height: 1.3; background: var(--ivory); color: var(--ink); }
+  .pair { display: flex; gap: 10px; }
+  .pair button.got { background: #6fcf97; color: #06301a; flex: 2 1 0; font-size: 24px; padding: 24px 10px; }
+  .pair button.skip { flex: 1 1 0; }
+  .done li.yes { color: #6fcf97; } .done li.no { color: #ff8a7a; }
+  .proverb { margin-top: 14px; padding: 20px 14px; border-radius: 18px; text-align: center; font-size: 28px;
+    font-weight: 800; line-height: 1.5; color: var(--gold); background: rgba(0,0,0,.26); border: 1px solid var(--line); }
+  .options button { background: rgba(255,255,255,.1); color: #fff; font-size: 21px; padding: 18px 14px; line-height: 1.4; }
+  .options button.mine { outline: 3px solid var(--gold); }
+  .options button.right { background: #6fcf97; color: #06301a; opacity: 1; }
+  .options button.wrong { background: #ff8a7a; color: #3a0d06; opacity: 1; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -157,6 +171,29 @@
   <div class="status" id="wStatus" role="status" aria-live="polite"></div>
   <button class="spin" id="wSpin">دوّر الدولاب</button>
   <div class="sub">السؤال يتغيّر من ريموت التلفزيون</div>
+</section>
+
+<section id="charades" class="hidden">
+  <div class="teams" id="cScores"></div>
+  <div class="status" id="cStatus" role="status" aria-live="polite"></div>
+  <div class="sub" id="cSub"></div>
+  <div class="clock hidden" id="cClock"></div>
+  <div class="word hidden" id="cWord"></div>
+  <button class="spin hidden" id="cBegin">ابدأ الدقيقة</button>
+  <div class="pair hidden" id="cPair">
+    <button class="got" id="cGot">عرفوها ✓</button>
+    <button class="skip ghost" id="cSkip">تخطّي</button>
+  </div>
+  <ul class="done" id="cDone"></ul>
+</section>
+
+<section id="proverbs" class="hidden">
+  <div class="sub" id="qCount"></div>
+  <div class="proverb" id="qStart"></div>
+  <div class="clock hidden" id="qClock"></div>
+  <div class="options" id="qOptions"></div>
+  <div class="status" id="qStatus" role="status" aria-live="polite"></div>
+  <div class="sub" id="qSub"></div>
 </section>
 
 <section id="over" class="card hidden">
@@ -250,7 +287,22 @@
     play(tile.id, tile.r ? 1 : 0);
   }
 
-  var GAMES = { DOMINO: "دومينو", MHEIBES: "محيبس", WHEEL: "دولاب القرار" };
+  var GAMES = { DOMINO: "دومينو", MHEIBES: "محيبس", WHEEL: "دولاب القرار", CHARADES: "بدون كلام",
+    PROVERBS: "كمّل المثل" };
+  // The clock of the word games: the TV says how long is left, the phone counts it down by itself.
+  var deadline = 0, clockId = "";
+  function runClock(id, ms, on) {
+    show(id, on);
+    clockId = on ? id : (clockId === id ? "" : clockId);
+    if (on) { deadline = Date.now() + ms; drawClock(); }
+  }
+  function drawClock() {
+    if (!clockId) return;
+    var left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    $(clockId).textContent = left;
+    $(clockId).className = "clock" + (left <= 10 ? " low" : "");
+  }
+  setInterval(drawClock, 250);
   var SIDES = ["اليمين", "اليسار"];
   function teamName(t) { return t === 0 ? "الفريق الذهبي" : "الفريق الأزرق"; }
   function act(a, i) { post("/act", { t: token, a: a, i: i }); }
@@ -355,6 +407,88 @@
     wasMyTurn = myMove;
   }
 
+  function renderCharades(s) {
+    var c = s.c, box = $("cScores");
+    box.textContent = "";
+    if (c.teams) {
+      [0, 1].forEach(function (t) {
+        var d = el("div", "team " + (t === 0 ? "gold" : "blue") + (t === c.mySide ? " me" : ""));
+        d.appendChild(el("div", "n", teamName(t) + (t === c.mySide ? " (فريقك)" : "")));
+        d.appendChild(el("div", "s", c.scores[t]));
+        box.appendChild(d);
+      });
+    } else {
+      var mine = el("div", "team gold me");
+      mine.appendChild(el("div", "n", "نقاطك"));
+      mine.appendChild(el("div", "s", c.scores[c.mySide]));
+      box.appendChild(mine);
+    }
+    var status = $("cStatus"), subLine = $("cSub"), done = $("cDone");
+    var acting = c.stage === "ACTING", ready = c.stage === "READY";
+    var guessing = !c.teams || c.mySide === c.side;
+    status.className = "status" + (c.iAct ? " mine" : "");
+    done.textContent = "";
+    show("cBegin", ready && c.iAct);
+    show("cWord", acting && c.iAct);
+    show("cPair", acting && c.iAct);
+    runClock("cClock", c.ms, acting);
+    if (ready) {
+      status.textContent = c.iAct ? "دورك بالتمثيل!" : "دور " + c.actor + " بالتمثيل";
+      subLine.textContent = c.iAct ? "الكلمة تطلع لك هنا فقط. لا تخلّي أحد يشوف الشاشة. ممنوع الكلام والإشارة للأشياء."
+        : guessing ? "استعد للتخمين. الدور " + c.turn + " من " + c.turns : "الفريق الثاني يخمّن. أنت تتفرج بس 🤫";
+    } else if (acting) {
+      if (c.iAct) {
+        status.textContent = "مثّلها بدون كلام";
+        subLine.textContent = "انعرفت " + c.got.length + " لحد الآن";
+        $("cWord").textContent = c.word;
+      } else {
+        status.textContent = c.actor + " يمثّل…";
+        subLine.textContent = guessing ? "خمّن بصوت عالي! انعرفت " + c.got.length : "الفريق الثاني يخمّن. لا تساعدهم 🤫";
+      }
+    } else if (s.phase === "MATCH_END") {
+      var won = c.winners.indexOf(c.mySide) >= 0, tie = c.winners.length !== 1;
+      status.className = "status" + (won ? " mine" : "");
+      status.textContent = c.winners.length === 0 ? "ما أحد سجّل!" : won ? (tie ? "تعادل، وأنت من الأوائل 🏆" : "فزت 🏆")
+        : "خلصت اللعبة";
+      subLine.textContent = "شوف النتيجة على التلفزيون. اللعبة الجاية تبدأ من الريموت.";
+    } else {
+      status.textContent = "خلص الوقت · انعرفت " + c.got.length;
+      subLine.textContent = "الدور الجاي يبدأ بعد لحظات";
+      c.got.forEach(function (w) { done.appendChild(el("li", "yes", "✓ " + w)); });
+      c.missed.forEach(function (w) { done.appendChild(el("li", "no", "✗ " + w)); });
+    }
+  }
+
+  function renderProverbs(s) {
+    var q = s.q, asking = q.stage === "ASKING", over = s.phase === "MATCH_END";
+    $("qCount").textContent = "المثل " + q.n + " من " + q.of + " · نقاطك " + q.score;
+    $("qStart").textContent = q.start + " …";
+    runClock("qClock", q.ms, asking && q.mine < 0);
+    var box = $("qOptions");
+    box.textContent = "";
+    q.options.forEach(function (text, i) {
+      var b = el("button", "", text);
+      if (i === q.mine) b.className = "mine";
+      if (!asking && i === q.right) b.className = "right";
+      else if (!asking && i === q.mine) b.className = "wrong";
+      b.disabled = !asking || q.mine >= 0;
+      b.onclick = function () { act("answer", i); };
+      box.appendChild(b);
+    });
+    var status = $("qStatus"), subLine = $("qSub");
+    status.className = "status" + (q.gained > 0 || (over && q.winner) ? " mine" : "");
+    if (over) {
+      status.textContent = q.winner ? "أحفظهم للأمثال 🏆 " + q.score + " نقطة" : "مجموعك " + q.score + " نقطة";
+      subLine.textContent = q.meaning;
+    } else if (asking) {
+      status.textContent = q.mine >= 0 ? "وصل جوابك" : "اختر التكملة";
+      subLine.textContent = q.mine >= 0 ? "ننتظر الباقين…" : "الأسرع ياخذ نقاط أكثر";
+    } else {
+      status.textContent = q.gained > 0 ? "صح! +" + q.gained : q.mine < 0 ? "خلص الوقت" : "مو هذا";
+      subLine.textContent = q.meaning;
+    }
+  }
+
   function renderWheel(s) {
     $("wQuestion").textContent = s.w.q;
     $("wSpin").disabled = s.w.spinning;
@@ -371,11 +505,17 @@
     show("game", on && s.game === "DOMINO" && !!s.seats);
     show("mheibes", on && s.game === "MHEIBES" && !!s.m);
     show("wheel", on && s.game === "WHEEL" && !!s.w);
+    show("charades", on && s.game === "CHARADES" && !!s.c);
+    show("proverbs", on && s.game === "PROVERBS" && !!s.q);
+    if (!(on && s.c)) runClock("cClock", 0, false);
+    if (!(on && s.q)) runClock("qClock", 0, false);
     show("over", on && s.game === "DOMINO" && !!s.seats && s.phase !== "PLAYING");
     $("me").textContent = s.name || "";
     $("title").textContent = s.game && s.phase !== "UNKNOWN" && s.phase !== "LOBBY" ? GAMES[s.game] : "ألعاب لمّة";
     if (on && s.game === "MHEIBES" && s.m) { renderMheibes(s); return; }
     if (on && s.game === "WHEEL" && s.w) { renderWheel(s); return; }
+    if (on && s.game === "CHARADES" && s.c) { renderCharades(s); return; }
+    if (on && s.game === "PROVERBS" && s.q) { renderProverbs(s); return; }
     if (on && !s.seats) return;
     if (s.phase === "UNKNOWN") {
       $("name").value = localStorage.getItem("lamma-name") || "";
@@ -474,6 +614,9 @@
   $("name").addEventListener("keydown", function (e) { if (e.key === "Enter") join(); });
   $("drawBtn").onclick = function () { post("/draw", { t: token }); };
   $("wSpin").onclick = function () { act("spin", 0); };
+  $("cBegin").onclick = function () { act("begin", 0); };
+  $("cGot").onclick = function () { act("got", 0); };
+  $("cSkip").onclick = function () { act("skip", 0); };
   document.addEventListener("visibilitychange", function () { if (!document.hidden && token) poll(); });
 
   if (token) { poll(); } else { state = { phase: "UNKNOWN" }; render(); }

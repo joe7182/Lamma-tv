@@ -48,6 +48,7 @@ final class DominoTableView extends View {
     private String toast = "";
     private boolean exitHint;
     private final PartyPainter party;
+    private final WordGamesPainter wordGames;
     /** The wheel's rotation: where it started, where it will stop, and when the spin began (0: at rest). */
     private float wheelFrom, wheelTo, wheelAngle;
     private long wheelStart;
@@ -58,6 +59,7 @@ final class DominoTableView extends View {
         this.ar = arabic;
         text.setColor(Color.WHITE);
         party = new PartyPainter(context, arabic);
+        wordGames = new WordGamesPainter(context, arabic);
     }
 
     /** Sets the wheel turning: five full turns and on to the chosen name, slowing as it goes. */
@@ -127,6 +129,10 @@ final class DominoTableView extends View {
             drawLobby(c, w, h, s);
         } else if (room.kind() == GameRoom.Kind.MHEIBES) {
             party.drawMheibes(c, w, h, s, room, teaMaker);
+        } else if (room.kind() == GameRoom.Kind.CHARADES) {
+            wordGames.drawCharades(c, w, h, s, room, teaMaker, System.currentTimeMillis());
+        } else if (room.kind() == GameRoom.Kind.PROVERBS) {
+            wordGames.drawQuiz(c, w, h, s, room, teaMaker, System.currentTimeMillis());
         } else if (room.kind() == GameRoom.Kind.WHEEL) {
             if (wheelStart != 0) {
                 float f = Math.min(1f, (android.os.SystemClock.uptimeMillis() - wheelStart) / (float) WHEEL_MILLIS);
@@ -212,6 +218,14 @@ final class DominoTableView extends View {
                 name = t("دولاب القرار", "The decision wheel");
                 about = t("منو يسوّي الچاي؟ الدولاب يقرر", "Who makes the tea? The wheel decides");
                 break;
+            case CHARADES:
+                name = t("بدون كلام", "Without a word");
+                about = t("مثّل الكلمة وخلّهم يخمّنون · دقيقة لكل دور", "Act the word, let them guess · a minute a turn");
+                break;
+            case PROVERBS:
+                name = t("كمّل المثل", "Finish the proverb");
+                about = t("أمثال عراقية وعربية · عشرة أمثال", "Iraqi and Arabic proverbs · ten a match");
+                break;
             default:
                 name = t("دومينو", "Dominoes");
                 about = t("أحجارك على موبايلك · إلى 100 نقطة", "Your bones on your phone · to 100 points");
@@ -254,14 +268,25 @@ final class DominoTableView extends View {
             for (int i = 0; i < people.size() && i < 10; i++) {
                 float x = midX + colW * ((i % 2 == 0) == ar ? 0.72f : 0.28f);
                 float y = listTop + 76 * s + (i / 2) * 46 * s;
-                boolean gold = kind == GameRoom.Kind.MHEIBES && i % 2 == 0;
-                text.setColor(kind != GameRoom.Kind.MHEIBES ? Color.WHITE : gold ? GOLD : TEAL);
+                // Team games colour the names by team; charades has teams from four people up.
+                boolean inTeams = kind == GameRoom.Kind.MHEIBES
+                        || (kind == GameRoom.Kind.CHARADES && people.size() >= 4);
+                boolean gold = inTeams && i % 2 == 0;
+                text.setColor(!inTeams ? Color.WHITE : gold ? GOLD : TEAL);
                 text.setTextSize(30 * s);
                 c.drawText(people.get(i).name, x, y, text);
             }
             if (people.size() > 10) {
                 text.setColor(MUTED);
                 c.drawText("+" + (people.size() - 10), mx, listTop + 76 * s + 5 * 46 * s, text);
+            }
+            if (kind == GameRoom.Kind.CHARADES) {
+                String section = room.categoryName();
+                text.setColor(GOLD);
+                text.setTextSize(28 * s);
+                c.drawText("▲ ▼  " + t("القسم: ", "Section: ")
+                                + (section.isEmpty() ? t("الكل", "all of them") : section), mx,
+                        top + 520 * s, text);
             }
         }
         int needed = room.peopleNeeded();

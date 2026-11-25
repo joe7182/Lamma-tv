@@ -10,7 +10,6 @@ import com.gathin.tvhome.R;
 import java.util.List;
 
 import tv.lamma.core.Cities;
-import tv.lamma.games.GamesActivity;
 import tv.lamma.iftar.IftarActivity;
 
 /**
@@ -73,6 +72,16 @@ public final class LammaSettings {
         });
         iftarRow.setOnClickListener(v -> page.startActivity(new Intent(page, IftarActivity.class)
                 .putExtra(IftarActivity.EXTRA_PREVIEW_SECONDS, PREVIEW_SECONDS)));
-        dominoRow.setOnClickListener(v -> page.startActivity(new Intent(page, GamesActivity.class)));
+        // The games are an app of their own now; the row is there only when that app is installed.
+        Intent games = new Intent(Intent.ACTION_MAIN).setClassName("tv.lamma.games", "tv.lamma.games.Domino");
+        boolean installed = page.getPackageManager().resolveActivity(games, 0) != null;
+        dominoRow.setVisibility(installed ? android.view.View.VISIBLE : android.view.View.GONE);
+        dominoRow.setOnClickListener(v -> {
+            try {
+                page.startActivity(games);
+            } catch (RuntimeException e) {
+                // Removed since the page opened: nothing to open.
+            }
+        });
     }
 }

@@ -17,7 +17,6 @@ import java.util.List;
 
 import tv.lamma.core.Cities;
 import tv.lamma.core.LammaOccasion;
-import tv.lamma.core.Scoreboard;
 
 /**
  * Lamma's part of the Home header, under the clock: a greeting to the family's city and three small
@@ -66,9 +65,7 @@ public final class LammaHome {
             ((TextView) home.findViewById(R.id.lammaPrayerValue)).setText(prayer[0] + "  " + prayer[1]);
         }
 
-        List<Scoreboard.Row> week = Scoreboard.week(Lamma.prefs(home).getString(Lamma.SCORES_KEY, ""),
-                today.toEpochDay());
-        String tea = Scoreboard.teaMaker(week);
+        String tea = teaMaker(home);
         View teaChip = home.findViewById(R.id.lammaChipTea);
         teaChip.setVisibility(tea == null ? View.GONE : View.VISIBLE);
         if (tea != null) {
@@ -139,6 +136,19 @@ public final class LammaHome {
             for (int w = 0; w < words.getChildCount(); w++) {
                 ((TextView) words.getChildAt(w)).setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
             }
+        }
+    }
+
+    /**
+     * Who makes the tea this week, asked of the games app (tv.lamma.games). Null when the games are not
+     * installed, nobody has played, or anything at all goes wrong: Home never depends on the games.
+     */
+    private static String teaMaker(android.content.Context context) {
+        try (android.database.Cursor c = context.getContentResolver().query(
+                android.net.Uri.parse("content://tv.lamma.games.scores/tea"), null, null, null, null)) {
+            return c != null && c.moveToFirst() ? c.getString(0) : null;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 }

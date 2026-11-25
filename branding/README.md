@@ -9,6 +9,8 @@
 | `game-domino.jpg` | حجرا دومينو على لباد بترولي | مربع «دومينو» في الشاشة الرئيسية (`lamma_game_domino.webp`) |
 | `game-mheibes.jpg` | قبضتان وفوقهما محبس ذهبي في ليلة رمضان | مربع «محيبس» (`lamma_game_mheibes.webp`) |
 | `game-wheel.jpg` | دولاب ملوّن يدور | مربع «دولاب القرار» (`lamma_game_wheel.webp`) |
+| `game-charades.jpg` | شخصية تمثّل بيديها وفمها مغلق بسحّاب | مربع «بدون كلام» (`lamma_game_charades.webp`) |
+| `game-proverbs.jpg` | كتاب مفتوح آخر سطره ثلاث نقاط، واستكان چاي وريشة | مربع «كمّل المثل» (`lamma_game_proverbs.webp`) |
 
 الصور هنا بدقة 1920×1080 (والأيقونة 1024×1024). نسخ التطبيق 640×360 بصيغة WebP، وهي مقاس بانر Android TV (320×180dp). الأصول الكاملة (PNG بدقة 2688×1520) في `branding/source/` على جهاز يوسف وغير مرفوعة إلى Git لحجمها.
 
@@ -29,7 +31,8 @@
 
 - النجمة واحدة في كل الصور: مربّعان ذهبيان متراكبان بداخلهما هلال. البانرات الأربعة وُلّدت أولًا بنجوم مختلفة الشكل، ثم عُدّلت مرة ثانية بإعطاء النموذج البانر نفسه مع الشعار كصورتين مرجعيتين وطلب تبديل النجمة فقط. النسخ الأولى محفوظة في `branding/source/` والمعدّلة في `branding/source/v2/`.
 - بانرات الألعاب بلا كتابة عمدًا: اسم اللعبة يظهره اللانشر عند التركيز، فتصلح للعربية والإنجليزية معًا.
-- الكلفة الكلية: 18 رصيدًا (5 صور ثم 4 تعديلات، 2 لكل واحدة).
+- بانرا «بدون كلام» و«كمّل المثل» وُلّدا لاحقًا والشعار مرجع من البداية، فطلعت النجمة موحّدة بلا تعديل ثانٍ. أصلاهما في `branding/source/v3/`.
+- الكلفة الكلية: 22 رصيدًا (5 صور ثم 4 تعديلات ثم بانران، 2 لكل واحدة).
 
 ## النصوص المستخدمة للتوليد
 
@@ -52,3 +55,9 @@
 
 **توحيد النجمة (تعديل، بصورتين مرجعيتين: البانر ثم الشعار)**
 > Edit the first image (the wide banner …). Keep everything exactly as it is: … Change only the small gold star in the top right corner: replace it with a small copy of the emblem from the second image, the gold eight-pointed star made of two overlapping rounded squares (one upright, one rotated 45 degrees) with a crescent moon cut out of its centre. Same place and about the same size as the star it replaces, without the dark square background of the second image. No other changes, no text, no border, no watermark.
+
+**بدون كلام (16:9، والشعار صورة مرجعية)**
+> Android TV game banner, 16:9, full-bleed, flat modern vector illustration in the style of a premium app-store game tile. Background: deep aubergine purple (#2B1B3D) blending to night indigo (#101A44) at the edges, with a soft warm spotlight glow in the centre like a small stage. Centre: a simple friendly character drawn as bold geometric shapes in warm ivory (#F6EFDC), seen from the waist up, miming with both hands raised and fingers spread in an expressive charades gesture; the mouth is covered by a small gold (#E9B949) zipper, showing that speaking is not allowed. Beside the head, an empty speech bubble in petrol teal (#1F6F6B) crossed by a single diagonal gold line. In the top right corner, as a small brand mark, a small copy of the emblem from the reference image: the gold eight-pointed star made of two overlapping rounded squares with a crescent moon cut out of its centre, without the dark square background of the reference. Clean shapes, strong contrast, readable from far away. No text, no letters, no numbers, no border, no mockup, no watermark.
+
+**كمّل المثل (16:9، والشعار صورة مرجعية)**
+> Android TV game banner, 16:9, full-bleed, flat modern vector illustration in the style of a premium app-store game tile. Background: deep olive green (#22382B) blending to petrol teal (#0F3B3A), with a soft lighter radial glow in the centre. Centre: an open old book with ivory (#F6EFDC) pages drawn as bold simple shapes, its lines of writing shown only as plain thin horizontal strokes; the last line on the right page ends in three large gold (#E9B949) dots, an ellipsis waiting to be completed. Next to the book stands a small traditional Iraqi tea glass (istikan) on a saucer, with amber tea and a thin curl of steam. A gold feather quill rests diagonally across the corner of the book. In the top right corner, as a small brand mark, a small copy of the emblem from the reference image: the gold eight-pointed star made of two overlapping rounded squares with a crescent moon cut out of its centre, without the dark square background of the reference. Clean shapes, strong contrast, readable from far away. No text, no letters, no numbers, no border, no mockup, no watermark.
