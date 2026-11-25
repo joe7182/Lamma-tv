@@ -125,5 +125,20 @@ class ThemeTest(unittest.TestCase):
         self.assertEqual(expected - {"ramadan.jpg", "eid.jpg", "newyear.jpg"}, listed)
 
 
+class Wiring(unittest.TestCase):
+    def test_every_helper_main_calls_exists(self):
+        # `home --set` once called a helper that an edit elsewhere had deleted, and nothing noticed until a
+        # run on a TV: every name main() calls must be defined in the module.
+        import ast
+        source = open(tool.__file__, encoding="utf-8").read()
+        tree = ast.parse(source)
+        defined = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+        main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
+        called = {n.func.id for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        ours = {name for name in called if name[0].islower() and not hasattr(__builtins__, name)
+                and name not in dir(__import__("builtins"))}
+        self.assertEqual(set(), ours - defined)
+
+
 if __name__ == "__main__":
     unittest.main()

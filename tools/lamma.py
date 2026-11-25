@@ -239,6 +239,11 @@ def candidates(facts, examples=EXAMPLES):
 
 
 def gather(tv):
+    # A TV that has not allowed this computer answers nothing at all. Say that, instead of reading empty
+    # answers as "too old" or "not a TV".
+    if not tv.shell("getprop ro.build.version.sdk", check=False).strip().isdigit():
+        sys.exit("The TV did not answer. Is it still on the network, and did you choose Allow on the "
+                 "debugging prompt on its screen? (`adb devices` shows `unauthorized` or `offline` when not.)")
     meminfo = tv.shell("cat /proc/meminfo", check=False)
     total = re.search(r"MemTotal:\s+(\d+)", meminfo)
     available = re.search(r"MemAvailable:\s+(\d+)", meminfo)
@@ -293,6 +298,16 @@ def push_theme(host, out=None):
     return {"theme_folder": folder, "pushed": pushed.returncode == 0,
             "theme_sh": ((pushed.stdout + pushed.stderr).strip().splitlines() or [""])[-1],
             "undo": "cd cleanup && TV_HOST=%s bash tools/theme.sh --reset" % host}
+
+
+def set_language(tv, language):
+    """Home's own language, whatever the TV is set to (Android 13 and later; older TVs follow the system)."""
+    if not language:
+        return None
+    locales = "" if language == "system" else language
+    out = tv.shell('cmd locale set-app-locales %s --user 0 --locales "%s"' % (PACKAGE, locales), check=False)
+    now = tv.shell("cmd locale get-app-locales %s --user 0" % PACKAGE, check=False).strip()
+    return {"asked": language, "tv_says": now or out.strip()}
 
 
 def configure(tv, country, city, backdrop, method=None, offsets=None, hijri=None):
@@ -352,11 +367,34 @@ def build_theme(out=None, themes=None):
     return out
 
 
+def handover(host, apk, stock=None):
+    """Runs CleanYourTV's build-and-install.sh, as it is, on a ready-made APK. Returns (ok, output)."""
+    # The script expects its tools one folder up, which is how CleanYourTV is laid out; cleanup/ is that
+    # layout without the launcher, so a copy of the script is staged there with the APK where it looks.
+    stage = os.path.join(ROOT, "cleanup", "launcher")
+    shutil.rmtree(stage, ignore_errors=True)
+    release = os.path.join(stage, "app", "build", "outputs", "apk", "release")
+    os.makedirs(release)
+    shutil.copy2(os.path.join(ROOT, "launcher", "build-and-install.sh"), stage)
+    shutil.copy2(os.path.join(ROOT, "launcher", "app", "build.gradle"), os.path.join(stage, "app"))
+    shutil.copy2(apk, os.path.join(release, "app-release.apk"))
+    env = dict(os.environ, TV_HOST=host, SKIP_BUILD="1")
+    if stock:
+        env["STOCK_LAUNCHER"] = stock
+    run = subprocess.run(["bash", "launcher/build-and-install.sh"], cwd=os.path.join(ROOT, "cleanup"), env=env,
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    shutil.rmtree(stage, ignore_errors=True)
+    return run.returncode == 0, (run.stdout + run.stderr).strip()
+
+
 def record_path(tv):
-    serial = tv.serial or tv.run("get-serialno").strip()
+    # Named after the TV itself, not its address: another TV can turn up at the same address later, and
+    # its Home must not be restored from this one's record.
+    serial = tv.shell("getprop ro.serialno", check=False).strip() or tv.serial or tv.run("get-serialno").strip()
+    model = tv.shell("getprop ro.product.model", check=False).strip()
     folder = os.path.join(os.path.expanduser("~"), ".lamma-tv")
     os.makedirs(folder, exist_ok=True)
-    return os.path.join(folder, re.sub(r"[^A-Za-z0-9_.-]", "_", serial) + ".json")
+    return os.path.join(folder, re.sub(r"[^A-Za-z0-9_.-]", "_", "home-%s-%s" % (model, serial)) + ".json")
 
 
 def main():
@@ -364,6 +402,8 @@ def main():
     parser.add_argument("command", choices=["find", "devices", "check", "install", "config", "home", "clean",
                                             "report", "theme", "adhan"])
     parser.add_argument("--games", help="install: the games app's APK, installed beside the launcher")
+    parser.add_argument("--language", choices=["ar", "en", "system"],
+                        help="install/config: Home's language; install uses Arabic unless told otherwise")
     parser.add_argument("--method", choices=METHODS)
     parser.add_argument("--offsets", help="minutes added to Fajr,Dhuhr,Asr,Maghrib,Isha, like 0,0,0,2,0")
     parser.add_argument("--hijri", type=int, choices=[-1, 0, 1])
@@ -426,11 +466,15 @@ def main():
         tv.shell("am start -n " + HOME_ACTIVITY, check=False)
         time.sleep(3)
         report = configure(tv, args.country, args.city, args.backdrop or "auto", args.method, args.offsets, args.hijri)
+        # A new TV is usually set to English, and Lamma is an Arabic home screen first.
+        report["language"] = set_language(tv, args.language or "ar")
         if args.host:
             report["theme"] = push_theme(args.host)
         print(json.dumps(report, ensure_ascii=False))
     elif args.command == "config":
         report = configure(tv, args.country, args.city, args.backdrop, args.method, args.offsets, args.hijri)
+        if args.language:
+            report["language"] = set_language(tv, args.language)
         if args.host:
             report["theme"] = push_theme(args.host)
         print(json.dumps(report, ensure_ascii=False))
@@ -530,8 +574,15 @@ def main():
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(record, f)
             print(out)
+            if ok:
+                # Android writes "this app is disabled" and "this is Home" to storage a little after it says
+                # Success. A TV restarted or unplugged within seconds came back with its old Home screen (seen
+                # on a virtual TV), so ask for the write and give it time before reporting.
+                tv.shell("sync", check=False)
+                time.sleep(15)
             print(json.dumps({"switched": ok, "home_before": record.get("home_before"),
                               "stock_disabled": record.get("stock_disabled"), "record": path,
+                              "note": "Do not restart or unplug the TV for half a minute after this.",
                               "home_now": gather(tv)["home_now"]}, ensure_ascii=False))
             if not ok:
                 sys.exit(1)
