@@ -106,18 +106,23 @@ class Finding(unittest.TestCase):
 
 
 class ThemeTest(unittest.TestCase):
-    def test_theme_folder_has_times_of_day_and_seasons(self):
+    def test_one_theme_holds_every_country_and_the_seasons(self):
         import json, tempfile
+        out = tool.build_theme(os.path.join(tempfile.mkdtemp(), "t"))
+        names = set(os.listdir(os.path.join(out, "wallpapers")))
+        config = json.load(open(os.path.join(out, "config.json"), encoding="utf-8"))
+        self.assertTrue(config["wallpaper"])
+        expected = {"ramadan.jpg", "eid.jpg", "newyear.jpg"}
         for country in tool.COUNTRIES:
-            out = tool.build_theme(country, os.path.join(tempfile.mkdtemp(), "t"))
-            names = set(os.listdir(os.path.join(out, "wallpapers")))
-            self.assertEqual({"morning.jpg", "evening.jpg", "night.jpg", "ramadan.jpg", "eid.jpg", "newyear.jpg"},
-                             names, country)
-            config = json.load(open(os.path.join(out, "config.json"), encoding="utf-8"))
-            self.assertTrue(config["wallpaper"])
-            # Seasonal pictures are in no time-of-day group, so ordinary days never show them.
-            listed = {n for group in config["wallpaper_moods"].values() for n in group}
-            self.assertEqual({"morning.jpg", "evening.jpg", "night.jpg"}, listed)
+            for mood in ("morning", "evening", "night"):
+                name = "%s-%s.jpg" % (country.lower(), mood)
+                expected.add(name)
+                # Each picture is in its own time-of-day group, so the launcher's own code picks by the hour.
+                self.assertIn(name, config["wallpaper_moods"][mood])
+        self.assertEqual(expected, names)
+        # Seasonal pictures are in no time-of-day group, so ordinary days never show them.
+        listed = {n for group in config["wallpaper_moods"].values() for n in group}
+        self.assertEqual(expected - {"ramadan.jpg", "eid.jpg", "newyear.jpg"}, listed)
 
 
 if __name__ == "__main__":

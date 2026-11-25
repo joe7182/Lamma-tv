@@ -162,6 +162,8 @@ final class WallpaperPlayer {
         // Lamma: in Ramadan, on the Eids and at New Year the theme's picture for that season comes first.
         List<File> seasonal = tv.lamma.LammaSeason.pick(image.getContext(), files);
         if (seasonal != null) return seasonal;
+        // Lamma: a theme may hold every country's pictures; only the chosen country's are in play.
+        List<File> files = tv.lamma.LammaSeason.forCountry(image.getContext(), this.files);
         if (moods.isEmpty()) return tv.lamma.LammaSeason.everyday(files);
         LocalDateTime now = LocalDateTime.now();
         if (!now.toLocalDate().equals(sunDay)) {

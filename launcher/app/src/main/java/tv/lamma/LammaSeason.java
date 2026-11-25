@@ -43,6 +43,23 @@ public final class LammaSeason {
         return null;
     }
 
+    /**
+     * The chosen country's pictures out of a theme that carries several countries, named iq-morning.jpg,
+     * kw-night.jpg and so on. Changing the country in the launcher's settings then changes the backdrop by
+     * itself. A theme with no picture for the country (or none named this way) is returned whole.
+     */
+    public static List<File> forCountry(Context context, List<File> files) {
+        try {
+            String prefix = Lamma.country(context).toLowerCase(java.util.Locale.ROOT) + "-";
+            if (prefix.length() != 3) return files;
+            List<File> out = new ArrayList<>();
+            for (File file : files) if (file.getName().startsWith(prefix)) out.add(file);
+            return out.isEmpty() ? files : out;
+        } catch (RuntimeException e) {
+            return files;
+        }
+    }
+
     /** The theme's pictures without the seasonal ones, for a theme that names no times of day. */
     public static List<File> everyday(List<File> files) {
         List<File> out = new ArrayList<>();

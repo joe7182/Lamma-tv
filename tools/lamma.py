@@ -12,7 +12,7 @@
     python tools/lamma.py home    [-s SERIAL] --restore           put the TV's own Home screen back
     python tools/lamma.py clean   [-s SERIAL]                     read-only: which tested cleanup list fits this TV?
     python tools/lamma.py report  [-s SERIAL]                     read-only: what is on the TV now, and how to undo it
-    python tools/lamma.py theme   --country IQ [--host IP[:PORT]] build the country's backdrop theme, and push it
+    python tools/lamma.py theme   [--host IP[:PORT]]              build the backdrop theme (all countries), and push it
 
 `home --set` does not switch Home itself. It hands the job to CleanYourTV's own launcher/build-and-install.sh,
 unchanged, with SKIP_BUILD=1 and the ready-made APK: that script knows the stock launchers, the chooser and
@@ -25,17 +25,19 @@ the script's own rollback uses.
 memory to spare, "still" for a small one. `install` never touches the Home setting; `home --set` records the
 current Home first (in ~/.lamma-tv/) so `home --restore` can put it back.
 
-`install` puts the launcher on the TV and, with --games, the games app beside it. With --country and --host it
-also pushes that country's backdrop theme, so the greeting and the picture agree. `config` does the same for a
+`install` puts the launcher on the TV and, with --games, the games app beside it. With --host it also
+pushes the backdrop theme (all countries; the launcher shows the chosen one's). `config` does the same for a
 TV that already has Lamma. --method is a calculation convention (auto, MWL, UMM_AL_QURA, EGYPT, GULF, KUWAIT,
 QATAR, DUBAI, JORDAN, JAFARI); --offsets adds minutes to Fajr, Dhuhr, Asr, Maghrib and Isha to match the local
 mosque; --hijri moves the Hijri day when the moon was sighted a day off the Umm al-Qura table.
 
 `adhan` copies a recording the owner chose into the launcher's own folder on the TV. Lamma ships none.
 
-`theme` puts a country's three pictures (morning, evening, night) and the three seasonal ones (Ramadan, Eid,
-New Year) into one folder under ~/.lamma-tv/, and with --host hands that folder to CleanYourTV's own
-cleanup/tools/theme.sh, which is the tested way onto the TV. Without --host it only builds the folder.
+`theme` puts every country's three pictures (iq-morning.jpg, iq-evening.jpg, iq-night.jpg, ...) and the three
+seasonal ones (Ramadan, Eid, New Year) into one folder under ~/.lamma-tv/, and with --host hands that folder to
+CleanYourTV's own cleanup/tools/theme.sh, which is the tested way onto the TV. Without --host it only builds
+the folder. The launcher shows the chosen country's pictures, so changing the country on the TV itself changes
+the backdrop.
 
 `clean` changes nothing either: it looks through cleanup/examples (CleanYourTV's tested lists) for this TV's
 model, saves the TV's package list under ~/.lamma-tv/, and says how the tested lists treat each package. The
@@ -282,9 +284,9 @@ METHODS = ["auto", "MWL", "UMM_AL_QURA", "EGYPT", "GULF", "KUWAIT", "QATAR", "DU
 GAMES_PACKAGE = "tv.lamma.games"
 
 
-def push_theme(country, host, out=None):
-    """Builds the country's theme and hands it to CleanYourTV's own theme.sh, which checks every file arrived."""
-    folder = build_theme(country, out)
+def push_theme(host, out=None):
+    """Builds the theme and hands it to CleanYourTV's own theme.sh, which checks every file arrived."""
+    folder = build_theme(out)
     pushed = subprocess.run(["bash", "tools/theme.sh", folder], cwd=os.path.join(ROOT, "cleanup"),
                             env=dict(os.environ, TV_HOST=host), capture_output=True, text=True,
                             encoding="utf-8", errors="replace")
@@ -316,40 +318,38 @@ def configure(tv, country, city, backdrop, method=None, offsets=None, hijri=None
     return dict(pair.split("=", 1) for pair in data.group(1).split() if "=" in pair)
 
 
-def build_theme(country, out=None, themes=None):
-    """The folder CleanYourTV's theme tool takes: config.json and wallpapers/, country pictures plus seasons."""
+def build_theme(out=None, themes=None):
+    """The folder CleanYourTV's theme tool takes: config.json and wallpapers/, with every country's three
+    pictures (iq-morning.jpg ...) and the seasonal ones. The launcher shows the chosen country's, so changing
+    the country on the TV changes the backdrop without another push."""
     themes = themes or os.path.join(ROOT, "themes")
-    source = os.path.join(themes, country.lower())
-    if not os.path.isfile(os.path.join(source, "config.json")):
-        raise SystemExit("No backdrop theme for %s in %s" % (country, themes))
-    out = out or os.path.join(os.path.expanduser("~"), ".lamma-tv", "theme-" + country.lower())
+    out = out or os.path.join(os.path.expanduser("~"), ".lamma-tv", "theme")
     shutil.rmtree(out, ignore_errors=True)
-    shutil.copytree(source, out)
+    os.makedirs(os.path.join(out, "wallpapers"))
+    moods = {"morning": [], "evening": [], "night": []}
+    config = None
+    for country in COUNTRIES:
+        source = os.path.join(themes, country.lower())
+        if not os.path.isfile(os.path.join(source, "config.json")):
+            continue
+        with open(os.path.join(source, "config.json"), encoding="utf-8") as f:
+            config = config or json.load(f)
+        for mood in moods:
+            picture = os.path.join(source, "wallpapers", mood + ".jpg")
+            if os.path.isfile(picture):
+                name = "%s-%s.jpg" % (country.lower(), mood)
+                shutil.copy2(picture, os.path.join(out, "wallpapers", name))
+                moods[mood].append(name)
+    if config is None:
+        raise SystemExit("No backdrop themes in " + themes)
     seasons = os.path.join(themes, "seasons")
     for name in sorted(os.listdir(seasons)) if os.path.isdir(seasons) else []:
         if name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
             shutil.copy2(os.path.join(seasons, name), os.path.join(out, "wallpapers", name))
+    config["wallpaper_moods"] = moods
+    with open(os.path.join(out, "config.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(config, f, indent=2)
     return out
-
-
-def handover(host, apk, stock=None):
-    """Runs CleanYourTV's build-and-install.sh, as it is, on a ready-made APK. Returns (ok, output)."""
-    # The script expects its tools one folder up, which is how CleanYourTV is laid out; cleanup/ is that
-    # layout without the launcher, so a copy of the script is staged there with the APK where it looks.
-    stage = os.path.join(ROOT, "cleanup", "launcher")
-    shutil.rmtree(stage, ignore_errors=True)
-    release = os.path.join(stage, "app", "build", "outputs", "apk", "release")
-    os.makedirs(release)
-    shutil.copy2(os.path.join(ROOT, "launcher", "build-and-install.sh"), stage)
-    shutil.copy2(os.path.join(ROOT, "launcher", "app", "build.gradle"), os.path.join(stage, "app"))
-    shutil.copy2(apk, os.path.join(release, "app-release.apk"))
-    env = dict(os.environ, TV_HOST=host, SKIP_BUILD="1")
-    if stock:
-        env["STOCK_LAUNCHER"] = stock
-    run = subprocess.run(["bash", "launcher/build-and-install.sh"], cwd=os.path.join(ROOT, "cleanup"), env=env,
-                         capture_output=True, text=True, encoding="utf-8", errors="replace")
-    shutil.rmtree(stage, ignore_errors=True)
-    return run.returncode == 0, (run.stdout + run.stderr).strip()
 
 
 def record_path(tv):
@@ -396,15 +396,12 @@ def main():
         }, ensure_ascii=False, indent=2))
         return
     if args.command == "theme":
-        if not args.country:
-            sys.exit("Pass --country (one of %s)." % ", ".join(COUNTRIES))
         if args.host:
-            report = push_theme(args.country, args.host, args.out)
-            report["pictures"] = sorted(os.listdir(os.path.join(report["theme_folder"], "wallpapers")))
+            report = push_theme(args.host, args.out)
         else:
-            folder = build_theme(args.country, args.out)
-            report = {"theme_folder": folder, "pictures": sorted(os.listdir(os.path.join(folder, "wallpapers")))}
-            report["next"] = "cd cleanup && TV_HOST=<address> bash tools/theme.sh " + folder
+            report = {"theme_folder": build_theme(args.out)}
+            report["next"] = "cd cleanup && TV_HOST=<address> bash tools/theme.sh " + report["theme_folder"]
+        report["pictures"] = len(os.listdir(os.path.join(report["theme_folder"], "wallpapers")))
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return
     tv = Tv(find_adb(args.adb), args.serial)
@@ -429,13 +426,13 @@ def main():
         tv.shell("am start -n " + HOME_ACTIVITY, check=False)
         time.sleep(3)
         report = configure(tv, args.country, args.city, args.backdrop or "auto", args.method, args.offsets, args.hijri)
-        if args.country and args.host:
-            report["theme"] = push_theme(args.country, args.host)
+        if args.host:
+            report["theme"] = push_theme(args.host)
         print(json.dumps(report, ensure_ascii=False))
     elif args.command == "config":
         report = configure(tv, args.country, args.city, args.backdrop, args.method, args.offsets, args.hijri)
-        if args.country and args.host:
-            report["theme"] = push_theme(args.country, args.host)
+        if args.host:
+            report["theme"] = push_theme(args.host)
         print(json.dumps(report, ensure_ascii=False))
     elif args.command == "adhan":
         if not args.file or not os.path.isfile(args.file):
