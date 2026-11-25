@@ -75,8 +75,8 @@
 
     <application
         android:label="@string/app_name"
-        android:icon="@mipmap/ic_launcher"
-        android:banner="@drawable/banner"
+        android:icon="@drawable/lamma_icon"
+        android:banner="@drawable/lamma_banner"
         android:theme="@style/Theme.TvHome"
         android:allowBackup="false"
         android:localeConfig="@xml/locales_config">
@@ -109,24 +109,55 @@
             </intent-filter>
         </activity>
 
-        <!-- Lamma: dominoes with phones as hands. A leanback entry so it shows as a tile on Home
-             (AppAdapter lets tv.lamma activities of this package through). -->
+        <!-- Lamma's games. The activity itself has no tile; each game below is an alias with its own name
+             and banner, so Home shows three tiles (AppAdapter lets tv.lamma.* of this package through).
+             GamesActivity reads which alias opened it and starts the lobby on that game. -->
         <activity
             android:name="tv.lamma.games.GamesActivity"
             android:exported="true"
             android:label="@string/lamma_domino"
-            android:banner="@drawable/lamma_domino_banner"
-            android:icon="@drawable/lamma_domino_banner"
+            android:banner="@drawable/lamma_game_domino"
             android:taskAffinity="tv.lamma.games"
             android:launchMode="singleTask"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape"
-            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|uiMode">
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|uiMode" />
+        <activity-alias
+            android:name="tv.lamma.games.Domino"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_domino"
+            android:banner="@drawable/lamma_game_domino"
+            android:icon="@drawable/lamma_game_domino">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name="tv.lamma.games.Mheibes"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_mheibes"
+            android:banner="@drawable/lamma_game_mheibes"
+            android:icon="@drawable/lamma_game_mheibes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="tv.lamma.games.Wheel"
+            android:targetActivity="tv.lamma.games.GamesActivity"
+            android:exported="true"
+            android:label="@string/lamma_game_wheel"
+            android:banner="@drawable/lamma_game_wheel"
+            android:icon="@drawable/lamma_game_wheel">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <!-- Lamma: one country's backdrop at one time of day, for checking the drawings. It closes itself
              at once unless the build is debuggable. -->
         <activity
@@ -135,6 +166,16 @@
             android:excludeFromRecents="true"
             android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|uiMode" />
+        <!-- Lamma: set-up over adb by the installer (country, city, still or live backdrop). Only the adb
+             shell holds this permission. -->
+        <receiver
+            android:name="tv.lamma.LammaConfig"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="tv.lamma.CONFIG" />
+            </intent-filter>
+        </receiver>
         <!-- Lamma: the full-screen countdown to iftar and suhoor. -->
         <activity
             android:name="tv.lamma.iftar.IftarActivity"

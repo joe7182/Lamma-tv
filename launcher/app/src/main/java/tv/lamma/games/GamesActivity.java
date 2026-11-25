@@ -22,9 +22,10 @@ import tv.lamma.core.GameRoom;
 import tv.lamma.core.Scoreboard;
 
 /**
- * Lamma Dominoes on the TV. The table is here; each player's bones are on their phone, which joins by
- * scanning the QR code in the lobby. This activity owns the room, the phone server (only while it is on
- * screen), the bots' pace and the remote: OK starts and continues, left and right pick two or four seats.
+ * Lamma's games on the TV: dominoes, Mheibes and the decision wheel. The game is here; each player's part
+ * of it is on their phone, which joins by scanning the QR code in the lobby. This activity owns the room,
+ * the phone server (only while it is on screen), the pace of bots and pauses, and the remote: left and
+ * right pick the game, OK starts and continues, Back returns to the lobby.
  */
 public final class GamesActivity extends Activity {
 
@@ -40,8 +41,9 @@ public final class GamesActivity extends Activity {
     private DominoTableView view;
     private long seenVersion = -1;
     private int seenPasses;
-    private long botDue, roundDue, toastUntil, exitUntil;
+    private long botDue, roundDue, toastUntil, exitUntil, wheelLandAt;
     private boolean matchRecorded;
+    private int seenSpins;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -56,6 +58,7 @@ public final class GamesActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         room = new GameRoom(new SecureRandom());
+        room.setKind(kindOf(getIntent()));
         view = new DominoTableView(this, Lamma.arabic(this));
         setContentView(view);
         refreshWeek();
@@ -91,6 +94,23 @@ public final class GamesActivity extends Activity {
         handler.removeCallbacks(tick);
         if (server != null) server.stop();
         server = null;
+    }
+
+    /** The game whose Home tile opened this screen (the tiles are aliases named after the games), or null. */
+    private static GameRoom.Kind kindOf(android.content.Intent intent) {
+        String name = intent == null || intent.getComponent() == null ? "" : intent.getComponent().getClassName();
+        if (name.endsWith(".Mheibes")) return GameRoom.Kind.MHEIBES;
+        if (name.endsWith(".Wheel")) return GameRoom.Kind.WHEEL;
+        if (name.endsWith(".Domino")) return GameRoom.Kind.DOMINO;
+        return null;
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // Another game's tile while the lobby is open switches to it; a game in progress is left alone.
+        room.setKind(kindOf(intent));
     }
 
     private byte[] asset(String name) throws IOException {
@@ -138,10 +158,19 @@ public final class GamesActivity extends Activity {
             exitUntil = 0;
             view.setExitHint(false);
         }
+        if (room.wheelSpins() != seenSpins) {
+            seenSpins = room.wheelSpins();
+            view.spinWheel(room.wheelWinner(), room.people().size());
+            wheelLandAt = now + DominoTableView.WHEEL_MILLIS + 150;
+        }
+        if (wheelLandAt != 0 && now >= wheelLandAt) {
+            wheelLandAt = 0;
+            room.wheelLanded();
+        }
         long version = room.version();
         if (version != seenVersion) {
             seenVersion = version;
-            Domino game = room.game();
+            Domino game = room.kind() == GameRoom.Kind.DOMINO ? room.game() : null;
             if (game != null && game.passCount() != seenPasses) {
                 seenPasses = game.passCount();
                 GameRoom.Player[] seats = room.seats();
@@ -163,7 +192,7 @@ public final class GamesActivity extends Activity {
 
     private void recordMatch() {
         SharedPreferences prefs = Lamma.prefs(this);
-        String stored = Scoreboard.add(prefs.getString(Lamma.SCORES_KEY, ""), today(), room.matchWinnerName(),
+        String stored = Scoreboard.add(prefs.getString(Lamma.SCORES_KEY, ""), today(), room.matchWinnerNames(),
                 room.peopleNames());
         prefs.edit().putString(Lamma.SCORES_KEY, stored).apply();
         refreshWeek();
@@ -174,9 +203,16 @@ public final class GamesActivity extends Activity {
         view.setWeek(week, Scoreboard.teaMaker(week));
     }
 
+    private void say(String arabic, String english) {
+        view.setToast(Lamma.arabic(this) ? arabic : english);
+        toastUntil = System.currentTimeMillis() + TOAST_MILLIS;
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         GameRoom.Phase phase = room.phase();
+        GameRoom.Kind kind = room.kind();
+        boolean wheel = kind == GameRoom.Kind.WHEEL && phase == GameRoom.Phase.PLAYING;
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
@@ -185,7 +221,13 @@ public final class GamesActivity extends Activity {
                     if (room.start()) {
                         matchRecorded = false;
                         seenPasses = 0;
+                    } else if (kind == GameRoom.Kind.DOMINO && room.people().size() > 4) {
+                        say("الدومينو لأربعة بالأكثر. اختاروا المحيبس", "Dominoes seats four. Try Mheibes");
+                    } else {
+                        say("امسحوا الرمز بالموبايل وادخلوا أول", "Scan the code with a phone and join first");
                     }
+                } else if (wheel) {
+                    room.spin();
                 } else if (phase == GameRoom.Phase.ROUND_END) {
                     room.nextRound();
                 } else if (phase == GameRoom.Phase.MATCH_END) {
@@ -194,11 +236,28 @@ public final class GamesActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (phase == GameRoom.Phase.LOBBY) room.setMode(room.mode() == 2 ? 4 : 2);
+                // The arrows are drawn left and right of the game's name; in Arabic "next" is to the left.
+                if (phase == GameRoom.Phase.LOBBY) {
+                    boolean forward = (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) != Lamma.arabic(this);
+                    room.cycleKind(forward ? 1 : -1);
+                }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (phase == GameRoom.Phase.LOBBY && kind == GameRoom.Kind.DOMINO) {
+                    room.setMode(room.mode() == 2 ? 4 : 2);
+                } else if (wheel) {
+                    room.wheelQuestion(keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
+                }
                 return true;
             case KeyEvent.KEYCODE_BACK:
-                if (phase == GameRoom.Phase.LOBBY || System.currentTimeMillis() < exitUntil) {
+                if (phase == GameRoom.Phase.LOBBY) {
                     finish();
+                } else if (wheel || phase == GameRoom.Phase.MATCH_END || System.currentTimeMillis() < exitUntil) {
+                    // Out of a game means back to the lobby, with everyone still in the room.
+                    exitUntil = 0;
+                    view.setExitHint(false);
+                    room.backToLobby();
                 } else {
                     exitUntil = System.currentTimeMillis() + EXIT_WINDOW_MILLIS;
                     view.setExitHint(true);

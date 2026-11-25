@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Lamma TV's installer helper. It talks to one TV over adb and never changes it without being asked.
+
+    python tools/lamma.py devices
+    python tools/lamma.py check   [-s SERIAL]                     read-only: what TV is this, what can it take?
+    python tools/lamma.py install [-s SERIAL] --apk FILE [--country IQ --city basra --backdrop auto|live|still]
+    python tools/lamma.py config  [-s SERIAL] [--country .. --city .. --backdrop ..]   set or just report
+    python tools/lamma.py home    [-s SERIAL] --set | --restore   make Lamma the Home screen, or put the old one back
+    python tools/lamma.py clean   [-s SERIAL]                     read-only: which tested cleanup list fits this TV?
+
+`check` prints JSON with the TV's facts and a recommended backdrop: "live" (the moving skyline) for a TV with
+memory to spare, "still" for a small one. `install` never touches the Home setting; `home --set` records the
+current Home first (in ~/.lamma-tv/) so `home --restore` can put it back.
+
+`clean` changes nothing either: it looks through cleanup/examples (CleanYourTV's tested lists) for this TV's
+model, saves the TV's package list under ~/.lamma-tv/, and says how the tested lists treat each package. The
+disabling itself is done with CleanYourTV's own scripts in cleanup/tools, which carry its safety checks.
+
+adb is taken from --adb, then $ADB, then $ANDROID_HOME/platform-tools, then PATH.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+PACKAGE = "com.gathin.tvhome"
+HOME_ACTIVITY = PACKAGE + "/.MainActivity"
+RECEIVER = PACKAGE + "/tv.lamma.LammaConfig"
+MIN_SDK = 26
+# The app's own rule for "auto" (Lamma.LIVE_BACKDROP_MIN_BYTES); kept equal so the advice matches what it does.
+LIVE_MIN_MB = 1600
+# Above this a TV has clear room for the moving backdrop; between the two it works but is worth watching.
+COMFORT_MB = 2500
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXAMPLES = os.path.join(ROOT, "cleanup", "examples")
+COUNTRIES = ["IQ", "AE", "OM", "SA", "JO", "LB", "SY", "BH", "QA", "KW"]
+
+
+def find_adb(explicit):
+    candidates = [explicit, os.environ.get("ADB")]
+    for root in (os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT"),
+                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk")):
+        if root:
+            candidates.append(os.path.join(root, "platform-tools", "adb.exe" if os.name == "nt" else "adb"))
+    candidates.append(shutil.which("adb"))
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return c
+    sys.exit("adb was not found. Install Android platform-tools, or pass --adb PATH.")
+
+
+class Tv:
+    def __init__(self, adb, serial):
+        self.adb = adb
+        self.serial = serial
+
+    def run(self, *args, check=True):
+        cmd = [self.adb] + (["-s", self.serial] if self.serial else []) + list(args)
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if check and p.returncode != 0:
+            sys.exit("adb failed: " + " ".join(args) + "\n" + (p.stderr or p.stdout).strip())
+        return p.stdout.replace("\r", "")
+
+    def shell(self, command, check=True):
+        return self.run("shell", command, check=check).strip()
+
+    def prop(self, name):
+        return self.shell("getprop " + name, check=False)
+
+
+def recommend(facts):
+    """The backdrop this TV should start with, the reasons, and anything that stops an install."""
+    blockers, notes = [], []
+    ram = facts.get("ram_mb") or 0
+    if not facts.get("is_tv"):
+        blockers.append("This device does not report itself as Android TV or Google TV (no leanback feature).")
+    if (facts.get("sdk") or 0) < MIN_SDK:
+        blockers.append("Android %s is older than Android 8.0, the oldest Lamma supports." % facts.get("android"))
+    if facts.get("fire_tv"):
+        notes.append("Fire TV: Lamma can be installed and opened as an app, but Amazon does not let another app "
+                     "become the Home screen.")
+    if facts.get("low_ram_flag") or ram < LIVE_MIN_MB:
+        backdrop = "still"
+        notes.append("%d MB of memory%s: the still backdrop keeps Home light." % (
+            ram, " and the system marks itself low-memory" if facts.get("low_ram_flag") else ""))
+    elif ram < COMFORT_MB:
+        backdrop = "live"
+        notes.append("%d MB of memory: enough for the moving backdrop. If Home ever feels slow, switch to still "
+                     "in Lamma's settings." % ram)
+    else:
+        backdrop = "live"
+        notes.append("%d MB of memory: comfortable for the moving backdrop." % ram)
+    if (facts.get("data_free_mb") or 10 ** 6) < 200:
+        notes.append("Only %d MB of storage free; the TV itself will be slow until some is cleared." %
+                     facts["data_free_mb"])
+    return {"backdrop": backdrop, "blockers": blockers, "notes": notes}
+
+
+def words(text):
+    return set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", text.lower()))
+
+
+def candidates(facts, examples=EXAMPLES):
+    """Folders of tested lists that name this TV's codename or model, best match first.
+
+    A list's first lines say which unit it was tested on ("model MIBOX4 ... codename oneday"). The codename
+    (ro.product.device) is the strongest sign; the model name alone is weaker, and the brand alone is nothing.
+    """
+    device = (facts.get("device") or "").lower()
+    model = (facts.get("model") or "").lower()
+    generic = {"", "tv", "box", "android", "generic", "smart", "smarttv", "atv", "google", "aosp"}
+    found = []
+    if not os.path.isdir(examples):
+        return found
+    for folder in sorted(os.listdir(examples)):
+        path = os.path.join(examples, folder)
+        if not os.path.isdir(path):
+            continue
+        head = ""
+        lists = sorted(f for f in os.listdir(path) if f.startswith("debloat") and f.endswith(".txt"))
+        for name in lists[:1] + ["tv.json"]:
+            try:
+                with open(os.path.join(path, name), encoding="utf-8", errors="replace") as f:
+                    head += " " + " ".join(f.read(2500).splitlines()[:14])
+            except OSError:
+                pass
+        seen = words(head)
+        score = 0
+        why = []
+        if device not in generic and device in seen:
+            score += 3
+            why.append("codename " + device)
+        if model not in generic and (model in seen or model in head.lower()):
+            score += 2
+            why.append("model " + facts.get("model"))
+        sdk = facts.get("sdk") or 0
+        if score and sdk and re.search(r"sdk %d(?!\d)" % sdk, head.lower()):
+            # Several firmwares of one box have lists of their own; the one tested on this Android comes first.
+            score += 1
+            why.append("Android SDK %d" % sdk)
+        if score:
+            found.append({"folder": folder, "score": score, "why": ", ".join(why), "lists": lists})
+    found.sort(key=lambda c: (-c["score"], c["folder"]))
+    return found
+
+
+def gather(tv):
+    meminfo = tv.shell("cat /proc/meminfo", check=False)
+    total = re.search(r"MemTotal:\s+(\d+)", meminfo)
+    available = re.search(r"MemAvailable:\s+(\d+)", meminfo)
+    features = tv.shell("pm list features", check=False)
+    df = tv.shell("df -k /data", check=False).splitlines()
+    free = None
+    if len(df) >= 2:
+        cols = df[-1].split()
+        if len(cols) >= 4 and cols[3].isdigit():
+            free = int(cols[3]) // 1024
+    home = tv.shell("cmd package resolve-activity --brief -c android.intent.category.HOME "
+                    "-a android.intent.action.MAIN", check=False).splitlines()
+    size = re.search(r"(\d+)x(\d+)", tv.shell("wm size", check=False))
+    packages = tv.shell("pm list packages", check=False)
+    sdk = tv.prop("ro.build.version.sdk")
+    brand = tv.prop("ro.product.brand")
+    facts = {
+        "brand": brand,
+        "model": tv.prop("ro.product.model"),
+        "device": tv.prop("ro.product.device"),
+        "android": tv.prop("ro.build.version.release"),
+        "sdk": int(sdk) if sdk.isdigit() else 0,
+        "ram_mb": int(total.group(1)) // 1024 if total else 0,
+        "ram_available_mb": int(available.group(1)) // 1024 if available else None,
+        "low_ram_flag": tv.prop("ro.config.low_ram") == "true",
+        "cpu_cores": len(re.findall(r"^processor\s*:", tv.shell("cat /proc/cpuinfo", check=False), re.M)),
+        "abi": tv.prop("ro.product.cpu.abi"),
+        "screen": size.group(0) if size else "",
+        "data_free_mb": free,
+        "is_tv": "android.software.leanback" in features or "android.hardware.type.television" in features,
+        "fire_tv": brand.lower() == "amazon" or "amazon.hardware.fire_tv" in features,
+        "home_now": home[-1].strip() if home else "",
+        "lamma_installed": ("package:" + PACKAGE) in packages.split(),
+        "emulator": tv.prop("ro.kernel.qemu") == "1" or "emulator" in tv.prop("ro.build.characteristics"),
+    }
+    facts["recommendation"] = recommend(facts)
+    return facts
+
+
+def configure(tv, country, city, backdrop):
+    extras = ""
+    if country:
+        extras += " --es country " + country
+    if city:
+        extras += " --es city " + city
+    if backdrop:
+        extras += " --es backdrop " + backdrop
+    out = tv.shell("am broadcast -a tv.lamma.CONFIG -n " + RECEIVER + extras)
+    data = re.search(r'data="([^"]*)"', out)
+    if not data:
+        sys.exit("Lamma did not answer the set-up call:\n" + out)
+    return dict(pair.split("=", 1) for pair in data.group(1).split() if "=" in pair)
+
+
+def record_path(tv):
+    serial = tv.serial or tv.run("get-serialno").strip()
+    folder = os.path.join(os.path.expanduser("~"), ".lamma-tv")
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, re.sub(r"[^A-Za-z0-9_.-]", "_", serial) + ".json")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["devices", "check", "install", "config", "home", "clean"])
+    parser.add_argument("-s", "--serial")
+    parser.add_argument("--adb")
+    parser.add_argument("--apk")
+    parser.add_argument("--country", choices=COUNTRIES)
+    parser.add_argument("--city")
+    parser.add_argument("--backdrop", choices=["auto", "live", "still"])
+    parser.add_argument("--set", action="store_true")
+    parser.add_argument("--restore", action="store_true")
+    args = parser.parse_args()
+    tv = Tv(find_adb(args.adb), args.serial)
+
+    if args.command == "devices":
+        print(tv.run("devices", "-l").strip())
+    elif args.command == "check":
+        print(json.dumps(gather(tv), ensure_ascii=False, indent=2))
+    elif args.command == "install":
+        if not args.apk or not os.path.isfile(args.apk):
+            sys.exit("Pass --apk with the Lamma APK file.")
+        facts = gather(tv)
+        if facts["recommendation"]["blockers"]:
+            sys.exit("Not installing:\n- " + "\n- ".join(facts["recommendation"]["blockers"]))
+        print(tv.run("install", "-r", args.apk).strip().splitlines()[-1])
+        # A fresh install has never run, and a stopped app gets no broadcasts; open it once.
+        tv.shell("am start -n " + HOME_ACTIVITY, check=False)
+        time.sleep(3)
+        print(json.dumps(configure(tv, args.country, args.city, args.backdrop or "auto"), ensure_ascii=False))
+    elif args.command == "config":
+        print(json.dumps(configure(tv, args.country, args.city, args.backdrop), ensure_ascii=False))
+    elif args.command == "clean":
+        facts = gather(tv)
+        folder = os.path.join(os.path.expanduser("~"), ".lamma-tv")
+        os.makedirs(folder, exist_ok=True)
+        saved = os.path.join(folder, re.sub(r"[^A-Za-z0-9_.-]", "_", tv.serial or "tv") + "-packages.txt")
+        with open(saved, "w", encoding="utf-8", newline="\n") as f:
+            f.write(tv.shell("pm list packages") + "\n")
+        report = {"tv": "%s %s (%s), Android %s" % (facts["brand"], facts["model"], facts["device"], facts["android"]),
+                  "tested_lists": candidates(facts), "packages_saved_to": saved}
+        table = saved.replace("-packages.txt", "-match.txt")
+        match = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "cleanup", "tools", "match.py"), saved],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if match.returncode == 0:
+            with open(table, "w", encoding="utf-8", newline="\n") as f:
+                f.write(match.stdout)
+            report["how_tested_lists_treat_each_package"] = table
+        else:
+            report["match_error"] = (match.stderr or match.stdout).strip()[:300]
+        if not report["tested_lists"]:
+            report["advice"] = ("No tested list names this TV. Do not disable anything from another model's list; "
+                                "at most, use the match table to discuss single packages with the owner.")
+        else:
+            report["advice"] = ("Read the top folder's list and README in cleanup/examples before proposing anything. "
+                                "Apply with cleanup/tools/disable.sh and undo with cleanup/tools/restore.sh, "
+                                "following cleanup/AGENTS.md.")
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.command == "home":
+        path = record_path(tv)
+        if args.set == args.restore:
+            sys.exit("Pass exactly one of --set or --restore.")
+        if args.set:
+            current = gather(tv)["home_now"]
+            if not current.startswith(PACKAGE) and not os.path.exists(path):
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump({"home_before": current, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
+            print(tv.shell("cmd package set-home-activity " + HOME_ACTIVITY))
+            print("Home before:", current, "(recorded in " + path + ")")
+        else:
+            if not os.path.exists(path):
+                sys.exit("No record of the Home screen from before Lamma for this TV (" + path + ").")
+            with open(path, encoding="utf-8") as f:
+                before = json.load(f)["home_before"]
+            print(tv.shell("cmd package set-home-activity " + before))
+            print("Home restored to:", before)
+        print("Home now:", gather(tv)["home_now"])
+
+
+if __name__ == "__main__":
+    main()

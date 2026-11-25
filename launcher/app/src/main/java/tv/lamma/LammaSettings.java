@@ -25,6 +25,18 @@ public final class LammaSettings {
     private LammaSettings() {
     }
 
+    private static void showBackdrop(Activity page, TextView row) {
+        String choice = Lamma.backdropChoice(page);
+        if ("live".equals(choice)) {
+            row.setText(R.string.lamma_backdrop_live);
+        } else if ("still".equals(choice)) {
+            row.setText(R.string.lamma_backdrop_still);
+        } else {
+            row.setText(page.getString(R.string.lamma_backdrop_auto, page.getString(Lamma.autoBackdropIsLive(page)
+                    ? R.string.lamma_backdrop_word_live : R.string.lamma_backdrop_word_still)));
+        }
+    }
+
     public static void attach(Activity page) {
         TextView cityRow = page.findViewById(R.id.lammaCityChoice);
         TextView iftarRow = page.findViewById(R.id.lammaIftarPreview);
@@ -49,6 +61,15 @@ public final class LammaSettings {
                         cityRow.setText(page.getString(R.string.lamma_current_city, labels[index]));
                         dialog.dismiss();
                     }).show();
+        });
+        TextView backdropRow = page.findViewById(R.id.lammaBackdropChoice);
+        showBackdrop(page, backdropRow);
+        backdropRow.setOnClickListener(v -> {
+            // Automatic, then moving, then still, and round again.
+            String now = Lamma.backdropChoice(page);
+            String next = "auto".equals(now) ? "live" : "live".equals(now) ? "still" : "auto";
+            Lamma.prefs(page).edit().putString(Lamma.BACKDROP_KEY, next).apply();
+            showBackdrop(page, backdropRow);
         });
         iftarRow.setOnClickListener(v -> page.startActivity(new Intent(page, IftarActivity.class)
                 .putExtra(IftarActivity.EXTRA_PREVIEW_SECONDS, PREVIEW_SECONDS)));

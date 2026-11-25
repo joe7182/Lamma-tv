@@ -28,6 +28,10 @@ public final class Lamma {
     public static final String COUNTRY_KEY = "lamma_country";
     public static final String CITY_KEY = "lamma_city";
     public static final String SCORES_KEY = "lamma_scores";
+    /** "auto" (the default), "live" or "still": whether Home's backdrop moves. */
+    public static final String BACKDROP_KEY = "lamma_backdrop";
+    /** Below this much memory a TV gets the still backdrop unless its owner says otherwise. */
+    public static final long LIVE_BACKDROP_MIN_BYTES = 1_600L * 1024 * 1024;
     private static final String IFTAR_SHOWN_KEY = "lamma_iftar_shown";
 
     /** How long before Maghrib the iftar screen takes over Home, and before Fajr the suhoor one. */
@@ -67,6 +71,27 @@ public final class Lamma {
             case "KW": return ZoneId.of("Asia/Kuwait");
             default: return null;
         }
+    }
+
+    public static String backdropChoice(Context context) {
+        String saved = prefs(context).getString(BACKDROP_KEY, "auto");
+        return "live".equals(saved) || "still".equals(saved) ? saved : "auto";
+    }
+
+    /** What "auto" means on this TV: moving on a TV with memory to spare, still on a small one. */
+    public static boolean autoBackdropIsLive(Context context) {
+        android.app.ActivityManager am =
+                (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null) return false;
+        android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+        am.getMemoryInfo(info);
+        return !am.isLowRamDevice() && info.totalMem >= LIVE_BACKDROP_MIN_BYTES;
+    }
+
+    /** Whether Home's backdrop should animate, after the owner's choice and the TV's size. */
+    public static boolean liveBackdrop(Context context) {
+        String choice = backdropChoice(context);
+        return "auto".equals(choice) ? autoBackdropIsLive(context) : "live".equals(choice);
     }
 
     public static boolean arabic(Context context) {

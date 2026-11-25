@@ -30,6 +30,7 @@ import tv.lamma.core.GameRoom;
  * GET  /state  t, v           waits up to 25 s for a change after version v, then the player's view
  * POST /play   t, id, side    side 0 left, 1 right
  * POST /draw   t
+ * POST /act    t, a, i        Mheibes: a = hide, open or take, i = the hand; the wheel: a = spin
  * </pre>
  */
 final class PhoneServer {
@@ -152,6 +153,8 @@ final class PhoneServer {
             json(s, "{\"ok\":" + ok + "}");
         } else if (post && "/draw".equals(path)) {
             json(s, "{\"ok\":" + room.draw(p.get("t")) + "}");
+        } else if (post && "/act".equals(path)) {
+            json(s, "{\"ok\":" + room.act(p.get("t"), p.get("a"), (int) number(p.get("i"), -1)) + "}");
         } else {
             reply(s, 404, "text/plain", "not found".getBytes(StandardCharsets.UTF_8));
         }

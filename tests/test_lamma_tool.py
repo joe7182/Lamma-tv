@@ -1,0 +1,74 @@
+"""The installer's advice: which backdrop a TV gets, and what stops an install.  python -m unittest discover tests"""
+import importlib.util
+import os
+import unittest
+
+spec = importlib.util.spec_from_file_location(
+    "lamma_tool", os.path.join(os.path.dirname(__file__), "..", "tools", "lamma.py"))
+tool = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tool)
+
+
+def tv(**over):
+    facts = {"is_tv": True, "sdk": 30, "android": "11", "ram_mb": 2000, "low_ram_flag": False,
+             "fire_tv": False, "data_free_mb": 3000}
+    facts.update(over)
+    return facts
+
+
+class Recommend(unittest.TestCase):
+    def test_small_tv_gets_the_still_backdrop(self):
+        self.assertEqual("still", tool.recommend(tv(ram_mb=1024))["backdrop"])
+        self.assertEqual("still", tool.recommend(tv(ram_mb=1500))["backdrop"])
+
+    def test_low_ram_flag_wins_over_the_number(self):
+        self.assertEqual("still", tool.recommend(tv(ram_mb=3000, low_ram_flag=True))["backdrop"])
+
+    def test_two_gigabytes_moves_with_a_caution(self):
+        advice = tool.recommend(tv(ram_mb=1900))
+        self.assertEqual("live", advice["backdrop"])
+        self.assertIn("switch to still", advice["notes"][0])
+
+    def test_plenty_of_memory_moves_without_one(self):
+        advice = tool.recommend(tv(ram_mb=3800))
+        self.assertEqual("live", advice["backdrop"])
+        self.assertIn("comfortable", advice["notes"][0])
+
+    def test_the_threshold_matches_the_app(self):
+        java = open(os.path.join(os.path.dirname(__file__), "..", "launcher", "app", "src", "main", "java", "tv",
+                                 "lamma", "Lamma.java"), encoding="utf-8").read()
+        self.assertIn("LIVE_BACKDROP_MIN_BYTES = %d_%03dL * 1024 * 1024" % divmod(tool.LIVE_MIN_MB, 1000), java)
+
+    def test_old_android_and_non_tv_block_the_install(self):
+        self.assertTrue(tool.recommend(tv(sdk=25, android="7.1"))["blockers"])
+        self.assertTrue(tool.recommend(tv(is_tv=False))["blockers"])
+        self.assertFalse(tool.recommend(tv())["blockers"])
+
+    def test_fire_tv_and_full_storage_are_noted(self):
+        notes = " ".join(tool.recommend(tv(fire_tv=True, data_free_mb=90))["notes"])
+        self.assertIn("Fire TV", notes)
+        self.assertIn("storage", notes)
+
+
+class Candidates(unittest.TestCase):
+    def test_a_mi_box_s_finds_the_list_for_its_android_first(self):
+        box = {"device": "oneday", "model": "MIBOX4", "brand": "Xiaomi"}
+        on9 = tool.candidates(dict(box, sdk=28))
+        self.assertEqual("xiaomi-mi-box-s", on9[0]["folder"])
+        self.assertIn("codename oneday", on9[0]["why"])
+        self.assertIn("debloat.txt", on9[0]["lists"])
+        # The same box on other firmware has other lists; all are offered, the matching Android first.
+        self.assertIn("xiaomi-mi-box-s-android12", [c["folder"] for c in on9])
+        self.assertEqual("xiaomi-mi-box-s-android12", tool.candidates(dict(box, sdk=31))[0]["folder"])
+
+    def test_the_second_generation_box_is_told_apart(self):
+        found = tool.candidates({"device": "jaws", "model": "MiTV-AFKR0", "brand": "Xiaomi"})
+        self.assertEqual("xiaomi-mi-box-s-2nd-gen", found[0]["folder"])
+
+    def test_an_unknown_tv_finds_nothing_rather_than_a_guess(self):
+        self.assertEqual([], tool.candidates({"device": "emulator_x86_arm", "model": "AOSP TV on x86", "brand": "google"}))
+        self.assertEqual([], tool.candidates({"device": "", "model": "", "brand": "Xiaomi"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

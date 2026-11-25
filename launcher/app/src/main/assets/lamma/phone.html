@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0f3b3a">
-<title>دومينو لمّة</title>
+<title>ألعاب لمّة</title>
 <style>
   :root {
     --felt: #0f3b3a; --felt-deep: #0a2a2a; --ivory: #f6efdc; --ink: #1c1a17;
@@ -89,11 +89,34 @@
   ul { list-style: none; padding: 0; margin: 8px 0 0; }
   li { padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 18px; }
   li:last-child { border-bottom: 0; }
+  .teams { display: flex; gap: 8px; margin-top: 12px; }
+  .team { flex: 1 1 0; min-width: 0; background: rgba(0,0,0,.22); border: 2px solid var(--line); border-radius: 14px;
+    padding: 8px 10px; text-align: center; }
+  .team.gold { border-color: var(--gold); } .team.blue { border-color: var(--teal); }
+  .team .n { font-size: 14px; } .team.gold .n { color: var(--gold); } .team.blue .n { color: var(--teal); }
+  .team .s { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .team .c { font-size: 12px; color: var(--muted); }
+  .team.me { background: rgba(255,255,255,.10); }
+  .secret { margin-top: 14px; padding: 16px; border-radius: 16px; text-align: center; font-size: 20px; font-weight: 700;
+    background: rgba(233,185,73,.16); border: 1px solid var(--gold); }
+  .fists { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .fist { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px;
+    background: rgba(0,0,0,.24); border: 1px solid var(--line); }
+  .fist .who { flex: 1 1 auto; min-width: 0; font-size: 18px; }
+  .fist .who small { display: block; color: var(--muted); font-size: 13px; }
+  .fist .emoji { font-size: 30px; }
+  .fist button { width: auto; margin: 0; padding: 12px 16px; font-size: 17px; }
+  .fist.open { opacity: .45; }
+  .fist.pick { cursor: pointer; }
+  .fist.ring { border-color: var(--gold); background: rgba(233,185,73,.2); }
+  .question { text-align: center; font-size: 26px; font-weight: 800; margin-top: 18px; }
+  .spin { font-size: 24px; padding: 22px; margin-top: 22px; }
+  button:disabled { opacity: .5; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="brand"><h1>دومينو لمّة</h1><small id="me"></small></div>
+<div class="brand"><h1 id="title">ألعاب لمّة</h1><small id="me"></small></div>
 
 <section id="join" class="card hidden">
   <label for="name">شنو اسمك؟</label>
@@ -104,7 +127,7 @@
 
 <section id="lobby" class="card hidden">
   <div class="big">دخلت الطاولة</div>
-  <div class="sub">اللعبة تبدأ من التلفزيون. اضغط زر OK بالريموت.</div>
+  <div class="sub" id="lobbySub">اللعبة تبدأ من التلفزيون. اضغط زر OK بالريموت.</div>
   <ul id="people"></ul>
 </section>
 
@@ -119,6 +142,21 @@
     <button class="b" id="sideB"></button>
   </div>
   <button id="drawBtn" class="hidden">اسحب حجر من المخزن</button>
+</section>
+
+<section id="mheibes" class="hidden">
+  <div class="teams" id="mTeams"></div>
+  <div class="status" id="mStatus" role="status" aria-live="polite"></div>
+  <div class="sub" id="mSub"></div>
+  <div class="secret hidden" id="mSecret"></div>
+  <div class="fists" id="mFists"></div>
+</section>
+
+<section id="wheel" class="hidden">
+  <div class="question" id="wQuestion"></div>
+  <div class="status" id="wStatus" role="status" aria-live="polite"></div>
+  <button class="spin" id="wSpin">دوّر الدولاب</button>
+  <div class="sub">السؤال يتغيّر من ريموت التلفزيون</div>
 </section>
 
 <section id="over" class="card hidden">
@@ -212,18 +250,140 @@
     play(tile.id, tile.r ? 1 : 0);
   }
 
+  var GAMES = { DOMINO: "دومينو", MHEIBES: "محيبس", WHEEL: "دولاب القرار" };
+  var SIDES = ["اليمين", "اليسار"];
+  function teamName(t) { return t === 0 ? "الفريق الذهبي" : "الفريق الأزرق"; }
+  function act(a, i) { post("/act", { t: token, a: a, i: i }); }
+  function el(tag, cls, textValue) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (textValue !== undefined) e.textContent = textValue;
+    return e;
+  }
+
+  function renderMheibes(s) {
+    var m = s.m, teams = $("mTeams");
+    teams.textContent = "";
+    [0, 1].forEach(function (t) {
+      var d = el("div", "team " + (t === 0 ? "gold" : "blue") + (t === m.myTeam ? " me" : ""));
+      d.appendChild(el("div", "n", teamName(t) + (t === m.myTeam ? " (فريقك)" : "")));
+      d.appendChild(el("div", "s", m.scores[t]));
+      d.appendChild(el("div", "c", t === m.hiding ? "يخبّي المحبس" : "يدوّر عليه"));
+      teams.appendChild(d);
+    });
+    var status = $("mStatus"), sub = $("mSub"), secret = $("mSecret"), fists = $("mFists");
+    var hidingTeam = m.myTeam === m.hiding, mode = "watch";
+    status.className = "status";
+    secret.classList.add("hidden");
+    sub.textContent = "";
+    if (m.stage === "HIDING") {
+      if (m.iHide) {
+        status.textContent = "أنت تخبّي المحبس";
+        status.className = "status mine";
+        sub.textContent = "اختر القبضة اللي تحط بيها المحبس";
+        mode = "hide";
+      } else if (hidingTeam) {
+        status.textContent = "دور " + m.hider + " بالتخبية";
+        sub.textContent = "خلّي وجهك بارد 😐";
+      } else {
+        status.textContent = "غمّض عيونك!";
+        sub.textContent = "دور " + m.hider + " بتخبية المحبس";
+      }
+    } else if (m.stage === "GUESSING") {
+      if (m.iHunt) {
+        status.textContent = "أنت تدوّر على المحبس";
+        status.className = "status mine";
+        sub.textContent = "«طلّع» لليد الفارغة · «جيب» لليد اللي بيها المحبس";
+        mode = "hunt";
+      } else if (hidingTeam) {
+        status.textContent = "دور " + m.hunter + " بالتدوير";
+        if (m.ring >= 0 && m.hands[m.ring].mine) {
+          secret.textContent = "🤫 المحبس بيدك " + SIDES[m.hands[m.ring].side] + ". لا تبيّن!";
+          secret.classList.remove("hidden");
+        } else if (m.ring >= 0) {
+          secret.textContent = "خبّيته بيد " + m.hands[m.ring].name + " " + SIDES[m.hands[m.ring].side];
+          secret.classList.remove("hidden");
+        } else {
+          sub.textContent = "ما تدري وين المحبس. مثّل زين!";
+        }
+      } else {
+        status.textContent = "دور " + m.hunter + " بالتدوير";
+        sub.textContent = "ساعدوه: منو وجهه متغيّر؟";
+      }
+    } else {
+      var owner = m.ring >= 0 ? m.hands[m.ring].name : "";
+      status.className = "status mine";
+      if (m.winner >= 0) {
+        status.textContent = (m.winner === m.myTeam ? "فزتوا! 🏆 " : "فاز ") + teamName(m.winner);
+        sub.textContent = "شوفوا التلفزيون: منو عليه الچاي؟";
+      } else if (m.last === "FOUND") {
+        status.textContent = "انلگه المحبس! عاشت إيد " + m.hunter + " 💍";
+        sub.textContent = "المحبس ينتقل للفريق الثاني";
+      } else if (m.last === "BAT") {
+        status.textContent = "بات! كان بيد " + owner;
+        sub.textContent = "نقطة لـ " + teamName(m.hiding);
+      } else {
+        status.textContent = "مو هنا! المحبس بيد " + owner;
+        sub.textContent = "نقطة لـ " + teamName(m.hiding);
+      }
+    }
+    fists.textContent = "";
+    var shown = m.stage === "REVEAL" || m.stage === "OVER";
+    m.hands.forEach(function (hand, i) {
+      var ring = i === m.ring && (shown || mode === "watch" && hidingTeam);
+      var row = el("div", "fist" + (hand.open ? " open" : "") + (ring ? " ring" : "") + (mode === "hide" ? " pick" : ""));
+      row.appendChild(el("span", "emoji", i === m.ring && shown ? "💍" : hand.open ? "🖐" : "✊"));
+      var who = el("div", "who", hand.name + (hand.mine ? " (أنت)" : ""));
+      who.appendChild(el("small", "", "اليد " + SIDES[hand.side]));
+      row.appendChild(who);
+      if (mode === "hide") {
+        var put = el("button", "", "هنا");
+        put.onclick = function () { act("hide", i); };
+        row.appendChild(put);
+      } else if (mode === "hunt" && !hand.open) {
+        var open = el("button", "ghost", "طلّع");
+        open.onclick = function () { act("open", i); };
+        var take = el("button", "", "جيب");
+        take.onclick = function () { act("take", i); };
+        row.appendChild(open);
+        row.appendChild(take);
+      }
+      fists.appendChild(row);
+    });
+    var myMove = m.iHide || m.iHunt;
+    if (myMove && !wasMyTurn && navigator.vibrate) navigator.vibrate(120);
+    wasMyTurn = myMove;
+  }
+
+  function renderWheel(s) {
+    $("wQuestion").textContent = s.w.q;
+    $("wSpin").disabled = s.w.spinning;
+    var status = $("wStatus");
+    status.className = "status" + (s.w.winner ? " mine" : "");
+    status.textContent = s.w.spinning ? "الدولاب يدور…" : s.w.winner ? "طلعت على " + s.w.winner + (s.w.winner === s.name ? " (أنت!)" : "") : "";
+  }
+
   function render() {
     var s = state;
+    var on = s.phase === "PLAYING" || s.phase === "ROUND_END" || s.phase === "MATCH_END";
     show("join", s.phase === "UNKNOWN");
     show("lobby", s.phase === "LOBBY");
-    show("game", s.phase === "PLAYING" || s.phase === "ROUND_END" || s.phase === "MATCH_END");
-    show("over", s.phase === "ROUND_END" || s.phase === "MATCH_END");
+    show("game", on && s.game === "DOMINO" && !!s.seats);
+    show("mheibes", on && s.game === "MHEIBES" && !!s.m);
+    show("wheel", on && s.game === "WHEEL" && !!s.w);
+    show("over", on && s.game === "DOMINO" && !!s.seats && s.phase !== "PLAYING");
     $("me").textContent = s.name || "";
+    $("title").textContent = s.game && s.phase !== "UNKNOWN" && s.phase !== "LOBBY" ? GAMES[s.game] : "ألعاب لمّة";
+    if (on && s.game === "MHEIBES" && s.m) { renderMheibes(s); return; }
+    if (on && s.game === "WHEEL" && s.w) { renderWheel(s); return; }
+    if (on && !s.seats) return;
     if (s.phase === "UNKNOWN") {
       $("name").value = localStorage.getItem("lamma-name") || "";
       return;
     }
     if (s.phase === "LOBBY") {
+      $("lobbySub").textContent = "اللعبة: " + GAMES[s.game] + ". تبدأ من التلفزيون بزر OK"
+        + (s.people.length < s.needed ? " (تحتاج " + s.needed + " لاعبين)" : "") + ".";
       var ul = $("people");
       ul.textContent = "";
       s.people.forEach(function (n) {
@@ -313,6 +473,7 @@
   $("joinBtn").onclick = join;
   $("name").addEventListener("keydown", function (e) { if (e.key === "Enter") join(); });
   $("drawBtn").onclick = function () { post("/draw", { t: token }); };
+  $("wSpin").onclick = function () { act("spin", 0); };
   document.addEventListener("visibilitychange", function () { if (!document.hidden && token) poll(); });
 
   if (token) { poll(); } else { state = { phase: "UNKNOWN" }; render(); }

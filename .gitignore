@@ -22,3 +22,11 @@ bench-results/
 launcher/hs_err_pid*.log
 launcher/replay_pid*.log
 local-env.sh
+branding/source/
+# CleanYourTV's working folders, when its tools run from cleanup/
+cleanup/tools/venv/
+cleanup/tools/adbkey/
+cleanup/backup/
+cleanup/shots/
+cleanup/work/
+__pycache__/

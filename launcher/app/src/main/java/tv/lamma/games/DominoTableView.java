@@ -47,11 +47,27 @@ final class DominoTableView extends View {
     private String teaMaker;
     private String toast = "";
     private boolean exitHint;
+    private final PartyPainter party;
+    /** The wheel's rotation: where it started, where it will stop, and when the spin began (0: at rest). */
+    private float wheelFrom, wheelTo, wheelAngle;
+    private long wheelStart;
+    static final long WHEEL_MILLIS = 5200;
 
     DominoTableView(Context context, boolean arabic) {
         super(context);
         this.ar = arabic;
         text.setColor(Color.WHITE);
+        party = new PartyPainter(context, arabic);
+    }
+
+    /** Sets the wheel turning: five full turns and on to the chosen name, slowing as it goes. */
+    void spinWheel(int winner, int names) {
+        wheelFrom = wheelAngle % 360;
+        float target = PartyPainter.landingAngle(winner, names);
+        float delta = ((target - wheelFrom) % 360 + 360) % 360;
+        wheelTo = wheelFrom + 360 * 5 + delta;
+        wheelStart = android.os.SystemClock.uptimeMillis();
+        invalidate();
     }
 
     void setRoom(GameRoom room, String url) {
@@ -109,12 +125,22 @@ final class DominoTableView extends View {
         GameRoom.Phase phase = room.phase();
         if (phase == GameRoom.Phase.LOBBY) {
             drawLobby(c, w, h, s);
+        } else if (room.kind() == GameRoom.Kind.MHEIBES) {
+            party.drawMheibes(c, w, h, s, room, teaMaker);
+        } else if (room.kind() == GameRoom.Kind.WHEEL) {
+            if (wheelStart != 0) {
+                float f = Math.min(1f, (android.os.SystemClock.uptimeMillis() - wheelStart) / (float) WHEEL_MILLIS);
+                float eased = 1 - (1 - f) * (1 - f) * (1 - f);
+                wheelAngle = wheelFrom + (wheelTo - wheelFrom) * eased;
+                if (f >= 1) wheelStart = 0; else postInvalidateOnAnimation();
+            }
+            party.drawWheel(c, w, h, s, room, wheelAngle);
         } else {
             drawTable(c, w, h, s, phase);
         }
         if (!toast.isEmpty()) pill(c, toast, w / 2, h - 262 * s, 34 * s, 0xE6000000, Color.WHITE);
         if (exitHint) {
-            pill(c, t("اضغط «رجوع» مرة ثانية للخروج من اللعبة", "Press Back again to leave the game"),
+            pill(c, t("اضغط «رجوع» مرة ثانية للرجوع إلى قائمة الألعاب", "Press Back again to return to the games"),
                     w / 2, 110 * s, 30 * s, 0xE6000000, Color.WHITE);
         }
     }
@@ -126,11 +152,11 @@ final class DominoTableView extends View {
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(Color.WHITE);
         text.setTextSize(76 * s);
-        c.drawText(t("دومينو لمّة", "Lamma Dominoes"), w / 2, 150 * s, text);
+        c.drawText(t("ألعاب لمّة", "Lamma Games"), w / 2, 150 * s, text);
         text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         text.setTextSize(34 * s);
         text.setColor(MUTED);
-        c.drawText(t("الطاولة على التلفزيون، وأحجارك على موبايلك", "The table is on the TV, your bones are on your phone"),
+        c.drawText(t("اللعبة على التلفزيون، وموبايلك بيدك", "The game is on the TV, your phone is in your hand"),
                 w / 2, 210 * s, text);
 
         // Three columns; in Arabic the QR sits on the right, where reading starts.
@@ -168,34 +194,84 @@ final class DominoTableView extends View {
         c.drawText(t("الموبايل والتلفزيون على نفس شبكة Wi‑Fi", "Phone and TV on the same Wi-Fi"), qrX + colW / 2,
                 top + side + 146 * s, text);
 
-        // Who is at the table.
-        text.setColor(Color.WHITE);
-        text.setTextSize(36 * s);
-        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
-        c.drawText(t("٢. على الطاولة", "2. At the table"), midX + colW / 2, top + 44 * s, text);
-        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
+        // Which game, and who is in.
+        GameRoom.Kind kind = room.kind();
         List<GameRoom.Player> people = room.people();
-        int mode = room.mode();
-        for (int i = 0; i < mode; i++) {
-            float y = top + 90 * s + i * 86 * s;
-            boolean person = i < people.size();
-            paint.setColor(person ? 0x66000000 : 0x33000000);
-            rect.set(midX + 50 * s, y, midX + colW - 50 * s, y + 70 * s);
-            c.drawRoundRect(rect, 18 * s, 18 * s, paint);
-            text.setColor(person ? Color.WHITE : MUTED);
-            text.setTextSize(32 * s);
-            c.drawText(person ? people.get(i).name : t("مقعد فارغ · يلعبه التلفزيون", "Empty seat · the TV plays it"),
-                    midX + colW / 2, y + 46 * s, text);
-        }
-        float modeY = top + 90 * s + 4 * 86 * s + 30 * s;
-        text.setColor(GOLD);
+        float mx = midX + colW / 2;
+        text.setColor(Color.WHITE);
         text.setTextSize(34 * s);
-        c.drawText("◄  " + (mode == 2 ? t("لاعبان", "Two players") : t("أربعة لاعبين", "Four players")) + "  ►",
-                midX + colW / 2, modeY, text);
-        boolean ready = !people.isEmpty();
-        pill(c, ready ? t("٣. اضغط OK بالريموت للبدء", "3. Press OK on the remote to start")
-                        : t("بانتظار أول لاعب…", "Waiting for the first player…"),
-                midX + colW / 2, modeY + 90 * s, 34 * s, ready ? GOLD : 0x55000000, ready ? 0xFF2A1F05 : MUTED);
+        text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
+        c.drawText(t("٢. اختر اللعبة", "2. Pick the game"), mx, top + 40 * s, text);
+        String name, about;
+        switch (kind) {
+            case MHEIBES:
+                name = t("محيبس", "Mheibes");
+                about = t("فريقان، ومحبس مخبّى بقبضة واحد منهم", "Two teams and a ring hidden in one fist");
+                break;
+            case WHEEL:
+                name = t("دولاب القرار", "The decision wheel");
+                about = t("منو يسوّي الچاي؟ الدولاب يقرر", "Who makes the tea? The wheel decides");
+                break;
+            default:
+                name = t("دومينو", "Dominoes");
+                about = t("أحجارك على موبايلك · إلى 100 نقطة", "Your bones on your phone · to 100 points");
+        }
+        paint.setColor(0x66000000);
+        rect.set(midX + 30 * s, top + 66 * s, midX + colW - 30 * s, top + 206 * s);
+        c.drawRoundRect(rect, 24 * s, 24 * s, paint);
+        text.setColor(GOLD);
+        text.setTextSize(52 * s);
+        c.drawText("◄   " + name + "   ►", mx, top + 132 * s, text);
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
+        text.setColor(MUTED);
+        text.setTextSize(25 * s);
+        c.drawText(about, mx, top + 180 * s, text);
+
+        float listTop = top + 236 * s;
+        int mode = room.mode();
+        if (kind == GameRoom.Kind.DOMINO) {
+            for (int i = 0; i < mode; i++) {
+                float y = listTop + i * 66 * s;
+                boolean person = i < people.size();
+                paint.setColor(person ? 0x66000000 : 0x33000000);
+                rect.set(midX + 50 * s, y, midX + colW - 50 * s, y + 56 * s);
+                c.drawRoundRect(rect, 16 * s, 16 * s, paint);
+                text.setColor(person ? Color.WHITE : MUTED);
+                text.setTextSize(28 * s);
+                c.drawText(person ? people.get(i).name : t("مقعد فارغ · يلعبه التلفزيون", "Empty seat · the TV plays it"),
+                        mx, y + 38 * s, text);
+            }
+            text.setColor(MUTED);
+            text.setTextSize(26 * s);
+            c.drawText("▲ ▼  " + (mode == 2 ? t("لاعبان", "Two players") : t("أربعة لاعبين", "Four players")),
+                    mx, listTop + 4 * 66 * s + 26 * s, text);
+        } else {
+            text.setColor(MUTED);
+            text.setTextSize(26 * s);
+            c.drawText(people.isEmpty() ? t("بعد ما أحد دخل", "Nobody has joined yet")
+                    : t("بالقعدة: " + people.size(), people.size() + " in the room"), mx, listTop + 26 * s, text);
+            // Names in two columns, up to ten of them.
+            for (int i = 0; i < people.size() && i < 10; i++) {
+                float x = midX + colW * ((i % 2 == 0) == ar ? 0.72f : 0.28f);
+                float y = listTop + 76 * s + (i / 2) * 46 * s;
+                boolean gold = kind == GameRoom.Kind.MHEIBES && i % 2 == 0;
+                text.setColor(kind != GameRoom.Kind.MHEIBES ? Color.WHITE : gold ? GOLD : TEAL);
+                text.setTextSize(30 * s);
+                c.drawText(people.get(i).name, x, y, text);
+            }
+            if (people.size() > 10) {
+                text.setColor(MUTED);
+                c.drawText("+" + (people.size() - 10), mx, listTop + 76 * s + 5 * 46 * s, text);
+            }
+        }
+        int needed = room.peopleNeeded();
+        boolean tooMany = kind == GameRoom.Kind.DOMINO && people.size() > 4;
+        boolean ready = people.size() >= needed && !tooMany;
+        String startLabel = ready ? t("٣. اضغط OK بالريموت للبدء", "3. Press OK on the remote to start")
+                : tooMany ? t("الدومينو لأربعة بالأكثر", "Dominoes seats four at most")
+                : needed == 1 ? t("بانتظار أول لاعب…", "Waiting for the first player…")
+                : t("تحتاج لاعبَين على الأقل", "Needs at least two people");
+        pill(c, startLabel, mx, top + 590 * s, 32 * s, ready ? GOLD : 0x55000000, ready ? 0xFF2A1F05 : MUTED);
 
         drawWeek(c, scoreX, top, colW, s);
     }
@@ -221,10 +297,12 @@ final class DominoTableView extends View {
             return;
         }
         float left = x + 70 * s, right = x + colW - 70 * s;
-        for (int i = 0; i < week.size() && i < 6; i++) {
+        int rows = teaMaker != null ? 5 : 6;
+        String teaList = teaMaker == null ? "" : " و " + teaMaker + " و ";
+        for (int i = 0; i < week.size() && i < rows; i++) {
             Scoreboard.Row row = week.get(i);
             float y = top + 176 * s + i * 56 * s;
-            boolean tea = row.name.equals(teaMaker);
+            boolean tea = teaList.contains(" و " + row.name + " و ");
             text.setColor(tea ? GOLD : Color.WHITE);
             text.setTextSize(32 * s);
             text.setTextAlign(ar ? Paint.Align.RIGHT : Paint.Align.LEFT);
@@ -235,7 +313,7 @@ final class DominoTableView extends View {
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(MUTED);
         text.setTextSize(22 * s);
-        c.drawText(t("فوز / مباريات", "wins / matches"), x + colW / 2, top + 176 * s + 6 * 56 * s - 20 * s, text);
+        c.drawText(t("فوز / مباريات", "wins / matches"), x + colW / 2, top + 176 * s + rows * 56 * s - 18 * s, text);
         if (teaMaker != null) {
             pill(c, t("الچاي على " + teaMaker + " ☕", "Tea is on " + teaMaker + " ☕"), x + colW / 2, top + 512 * s, 32 * s,
                     GOLD, 0xFF2A1F05);

@@ -5,13 +5,18 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * One domino table shared by the TV and the phones: who has joined, who sits where, and the game itself.
+ * One table shared by the TV and the phones: who has joined, which game is on, and the game itself.
  * Every method is synchronized and every change bumps {@link #version()}, which a phone's waiting request
  * and the TV's redraw both watch. Pure Java; the HTTP side lives in tv.lamma.games.
+ *
+ * Three games use it: dominoes (seats, bots for the empty ones), Mheibes (two teams of people) and the
+ * decision wheel (the people's names, one spin at a time).
  */
 public final class GameRoom {
 
     public enum Phase { LOBBY, PLAYING, ROUND_END, MATCH_END }
+
+    public enum Kind { DOMINO, MHEIBES, WHEEL }
 
     public static final class Player {
         public final String name, token;
@@ -25,17 +30,25 @@ public final class GameRoom {
         }
     }
 
-    public static final int MAX_PEOPLE = 4;
+    /** Dominoes seats four; Mheibes and the wheel welcome the whole room. */
+    public static final int MAX_PEOPLE = 12;
+    public static final int MHEIBES_TARGET = 5;
     private static final String[] BOT_NAMES = {"أبو جاسم", "أم علي", "حجّي"};
 
     private final Random random;
     private final String code;
     private final List<Player> people = new ArrayList<>();
     private Player[] seats = new Player[0];
+    private Kind kind = Kind.DOMINO;
     private Domino game;
+    private Mheibes mheibes;
     private Phase phase = Phase.LOBBY;
     private int mode = 2;
     private long version = 1;
+    private int wheelQuestion;
+    private int wheelWinner = -1;
+    private int wheelSpins;
+    private boolean wheelSpinning;
 
     public GameRoom(Random random) {
         this.random = random;
@@ -55,6 +68,10 @@ public final class GameRoom {
         return phase;
     }
 
+    public synchronized Kind kind() {
+        return kind;
+    }
+
     public synchronized int mode() {
         return mode;
     }
@@ -63,11 +80,15 @@ public final class GameRoom {
         return game;
     }
 
+    public synchronized Mheibes mheibes() {
+        return mheibes;
+    }
+
     public synchronized List<Player> people() {
         return new ArrayList<>(people);
     }
 
-    /** The player in each seat while a match is on; empty in the lobby. */
+    /** The player in each domino seat while a match is on; empty otherwise. */
     public synchronized Player[] seats() {
         return seats.clone();
     }
@@ -88,7 +109,29 @@ public final class GameRoom {
         return version;
     }
 
-    /** Two or four seats; three or four people force four. Only in the lobby. */
+    // ---- The lobby ---------------------------------------------------------------------------------
+
+    /** Steps to the next or the previous game. Only in the lobby. */
+    public synchronized void cycleKind(int step) {
+        if (phase != Phase.LOBBY) return;
+        Kind[] all = Kind.values();
+        kind = all[Math.floorMod(kind.ordinal() + step, all.length)];
+        changed();
+    }
+
+    /** Shows this game in the lobby. Ignored once a game is on. */
+    public synchronized void setKind(Kind wanted) {
+        if (phase != Phase.LOBBY || wanted == null || kind == wanted) return;
+        kind = wanted;
+        changed();
+    }
+
+    /** How many people the chosen game needs before it can start. */
+    public synchronized int peopleNeeded() {
+        return kind == Kind.DOMINO ? 1 : 2;
+    }
+
+    /** Dominoes: two or four seats; three or four people force four. Only in the lobby. */
     public synchronized void setMode(int players) {
         if (phase != Phase.LOBBY || (players != 2 && players != 4)) return;
         if (people.size() > 2) players = 4;
@@ -114,54 +157,100 @@ public final class GameRoom {
     }
 
     public synchronized Player find(String token) {
-        if (token == null) return null;
+        if (token == null || token.isEmpty()) return null;
         for (Player p : people) if (p.token.equals(token)) return p;
         return null;
     }
 
-    /** Seats the people in the order they joined, fills the rest with bots, and deals. Needs one person. */
+    private int indexOf(String token) {
+        Player p = find(token);
+        return p == null ? -1 : people.indexOf(p);
+    }
+
+    /** Starts the chosen game. False when too few people have joined (or, for dominoes, more than four). */
     public synchronized boolean start() {
         if (phase != Phase.LOBBY && phase != Phase.MATCH_END) return false;
-        if (people.isEmpty()) return false;
-        seats = new Player[mode];
-        for (int i = 0; i < mode; i++) {
-            if (i < people.size()) {
-                seats[i] = people.get(i);
-            } else {
-                seats[i] = new Player(BOT_NAMES[(i - people.size()) % BOT_NAMES.length], "", true);
-            }
-            seats[i].seat = i;
+        if (people.size() < peopleNeeded()) return false;
+        switch (kind) {
+            case MHEIBES:
+                mheibes = new Mheibes(people.size(), MHEIBES_TARGET);
+                break;
+            case WHEEL:
+                wheelWinner = -1;
+                wheelSpinning = false;
+                break;
+            default:
+                if (people.size() > 4) return false;
+                seats = new Player[mode];
+                for (int i = 0; i < mode; i++) {
+                    if (i < people.size()) {
+                        seats[i] = people.get(i);
+                    } else {
+                        seats[i] = new Player(BOT_NAMES[(i - people.size()) % BOT_NAMES.length], "", true);
+                    }
+                    seats[i].seat = i;
+                }
+                game = new Domino(mode, 100, random);
+                game.deal();
         }
-        game = new Domino(mode, 100, random);
-        game.deal();
         phase = Phase.PLAYING;
         changed();
         return true;
     }
 
+    /** Back to the lobby with the same people, ready for another game. */
+    public synchronized void backToLobby() {
+        phase = Phase.LOBBY;
+        game = null;
+        mheibes = null;
+        wheelWinner = -1;
+        wheelSpinning = false;
+        seats = new Player[0];
+        for (Player p : people) p.seat = -1;
+        changed();
+    }
+
+    /** After the pause that follows a round: deal again, or hide again, or end the match. */
+    public synchronized boolean nextRound() {
+        if (phase != Phase.ROUND_END) return false;
+        if (kind == Kind.MHEIBES) {
+            mheibes.next();
+            phase = mheibes.stage() == Mheibes.Stage.OVER ? Phase.MATCH_END : Phase.PLAYING;
+        } else {
+            game.deal();
+            phase = Phase.PLAYING;
+        }
+        changed();
+        return true;
+    }
+
+    // ---- Dominoes ----------------------------------------------------------------------------------
+
     public synchronized boolean play(String token, int tileId, int side) {
         Player p = find(token);
-        if (p == null || phase != Phase.PLAYING || !game.play(p.seat, tileId, side)) return false;
+        if (p == null || kind != Kind.DOMINO || phase != Phase.PLAYING || !game.play(p.seat, tileId, side)) {
+            return false;
+        }
         afterMove();
         return true;
     }
 
     public synchronized boolean draw(String token) {
         Player p = find(token);
-        if (p == null || phase != Phase.PLAYING || !game.draw(p.seat)) return false;
+        if (p == null || kind != Kind.DOMINO || phase != Phase.PLAYING || !game.draw(p.seat)) return false;
         afterMove();
         return true;
     }
 
     /** Lets the bot in the seat to move take its turn. False when a person is to move or nothing is being played. */
     public synchronized boolean botStep() {
-        if (phase != Phase.PLAYING || !seats[game.turn()].bot || !game.botMove(game.turn())) return false;
+        if (!botToMove() || !game.botMove(game.turn())) return false;
         afterMove();
         return true;
     }
 
     public synchronized boolean botToMove() {
-        return phase == Phase.PLAYING && seats[game.turn()].bot;
+        return kind == Kind.DOMINO && phase == Phase.PLAYING && seats[game.turn()].bot;
     }
 
     private void afterMove() {
@@ -169,79 +258,189 @@ public final class GameRoom {
         changed();
     }
 
-    public synchronized boolean nextRound() {
-        if (phase != Phase.ROUND_END) return false;
-        game.deal();
-        phase = Phase.PLAYING;
+    // ---- Mheibes and the wheel ---------------------------------------------------------------------
+
+    /**
+     * One move from a phone in Mheibes or on the wheel: {@code hide}, {@code open} or {@code take} with a
+     * hand number, or {@code spin}. False when it is not that person's move.
+     */
+    public synchronized boolean act(String token, String action, int index) {
+        int player = indexOf(token);
+        if (player < 0 || phase != Phase.PLAYING || action == null) return false;
+        if (kind == Kind.WHEEL) return "spin".equals(action) && spin();
+        if (kind != Kind.MHEIBES) return false;
+        boolean ok;
+        switch (action) {
+            case "hide": ok = mheibes.hide(player, index); break;
+            case "open": ok = mheibes.open(player, index); break;
+            case "take": ok = mheibes.take(player, index); break;
+            default: ok = false;
+        }
+        if (!ok) return false;
+        if (mheibes.stage() == Mheibes.Stage.REVEAL) phase = Phase.ROUND_END;
         changed();
         return true;
     }
 
-    /** Back to the lobby with the same people, ready for another match. */
-    public synchronized void backToLobby() {
-        phase = Phase.LOBBY;
-        game = null;
-        seats = new Player[0];
-        for (Player p : people) p.seat = -1;
+    /** Sets the wheel turning towards a name chosen now. The TV calls {@link #wheelLanded} when it stops. */
+    public synchronized boolean spin() {
+        if (kind != Kind.WHEEL || phase != Phase.PLAYING || wheelSpinning || people.size() < 2) return false;
+        wheelWinner = random.nextInt(people.size());
+        wheelSpinning = true;
+        wheelSpins++;
+        changed();
+        return true;
+    }
+
+    public synchronized void wheelLanded() {
+        if (!wheelSpinning) return;
+        wheelSpinning = false;
         changed();
     }
 
-    /** The names of the people (not bots) at the table, and the winner's name or "" when a bot won. */
+    public synchronized void wheelQuestion(int step) {
+        if (kind != Kind.WHEEL || wheelSpinning) return;
+        wheelQuestion = Math.floorMod(wheelQuestion + step, Wheel.count());
+        wheelWinner = -1;
+        changed();
+    }
+
+    public synchronized int wheelQuestion() {
+        return wheelQuestion;
+    }
+
+    /** The person the wheel is turning to or has stopped on, as an index into {@link #people()}, or -1. */
+    public synchronized int wheelWinner() {
+        return wheelWinner;
+    }
+
+    public synchronized boolean wheelSpinning() {
+        return wheelSpinning;
+    }
+
+    /** Grows by one with every spin, so the TV can tell a new spin from a redraw. */
+    public synchronized int wheelSpins() {
+        return wheelSpins;
+    }
+
+    // ---- For the scoreboard ------------------------------------------------------------------------
+
     public synchronized List<String> peopleNames() {
         List<String> names = new ArrayList<>();
         for (Player p : people) names.add(p.name);
         return names;
     }
 
-    public synchronized String matchWinnerName() {
-        if (game == null || game.matchWinner() < 0) return "";
-        Player p = seats[game.matchWinner()];
-        return p.bot ? "" : p.name;
+    /** The people who won the match just ended: one for dominoes (none if a bot won), a team for Mheibes. */
+    public synchronized List<String> matchWinnerNames() {
+        List<String> names = new ArrayList<>();
+        if (kind == Kind.MHEIBES && mheibes != null && mheibes.winner() >= 0) {
+            for (int p : mheibes.team(mheibes.winner())) names.add(people.get(p).name);
+        } else if (kind == Kind.DOMINO && game != null && game.matchWinner() >= 0) {
+            Player p = seats[game.matchWinner()];
+            if (!p.bot) names.add(p.name);
+        }
+        return names;
     }
 
-    /** Everything one phone needs to draw its screen, as JSON. Only this player's own hand is in it. */
+    // ---- What a phone sees -------------------------------------------------------------------------
+
+    /** Everything one phone needs to draw its screen, as JSON. Secrets (a hand, the ring) go only to their owner. */
     public synchronized String phoneJson(String token) {
         Player me = find(token);
         StringBuilder j = new StringBuilder("{\"v\":").append(version);
         if (me == null) return j.append(",\"phase\":\"UNKNOWN\"}").toString();
-        j.append(",\"phase\":\"").append(phase).append("\",\"name\":\"").append(me.name)
-                .append("\",\"mode\":").append(mode).append(",\"people\":[");
+        j.append(",\"phase\":\"").append(phase).append("\",\"game\":\"").append(kind)
+                .append("\",\"name\":\"").append(me.name).append("\",\"mode\":").append(mode)
+                .append(",\"needed\":").append(peopleNeeded()).append(",\"people\":[");
         for (int i = 0; i < people.size(); i++) {
             if (i > 0) j.append(',');
             j.append('"').append(people.get(i).name).append('"');
         }
         j.append(']');
-        if (game != null && me.seat >= 0) {
-            int seat = me.seat;
-            j.append(",\"seat\":").append(seat).append(",\"turn\":").append(game.turn())
-                    .append(",\"yourTurn\":").append(phase == Phase.PLAYING && game.turn() == seat)
-                    .append(",\"mustDraw\":").append(phase == Phase.PLAYING && game.mustDraw(seat))
-                    .append(",\"left\":").append(game.leftEnd()).append(",\"right\":").append(game.rightEnd())
-                    .append(",\"boneyard\":").append(game.boneyardSize())
-                    .append(",\"target\":").append(game.target)
-                    .append(",\"blocked\":").append(game.blocked())
-                    .append(",\"roundWinner\":").append(game.roundWinner())
-                    .append(",\"roundPoints\":").append(game.roundPoints())
-                    .append(",\"matchWinner\":").append(game.matchWinner())
-                    .append(",\"hand\":[");
-            List<Domino.Tile> hand = game.hand(seat);
-            for (int i = 0; i < hand.size(); i++) {
-                Domino.Tile t = hand.get(i);
+        if (phase != Phase.LOBBY) {
+            if (kind == Kind.DOMINO && game != null && me.seat >= 0) dominoJson(j, me);
+            if (kind == Kind.MHEIBES && mheibes != null) mheibesJson(j, people.indexOf(me));
+            if (kind == Kind.WHEEL) wheelJson(j);
+        }
+        return j.append('}').toString();
+    }
+
+    private void dominoJson(StringBuilder j, Player me) {
+        int seat = me.seat;
+        j.append(",\"seat\":").append(seat).append(",\"turn\":").append(game.turn())
+                .append(",\"yourTurn\":").append(phase == Phase.PLAYING && game.turn() == seat)
+                .append(",\"mustDraw\":").append(phase == Phase.PLAYING && game.mustDraw(seat))
+                .append(",\"left\":").append(game.leftEnd()).append(",\"right\":").append(game.rightEnd())
+                .append(",\"boneyard\":").append(game.boneyardSize())
+                .append(",\"target\":").append(game.target)
+                .append(",\"blocked\":").append(game.blocked())
+                .append(",\"roundWinner\":").append(game.roundWinner())
+                .append(",\"roundPoints\":").append(game.roundPoints())
+                .append(",\"matchWinner\":").append(game.matchWinner())
+                .append(",\"hand\":[");
+        List<Domino.Tile> hand = game.hand(seat);
+        for (int i = 0; i < hand.size(); i++) {
+            Domino.Tile t = hand.get(i);
+            if (i > 0) j.append(',');
+            j.append("{\"id\":").append(t.id()).append(",\"a\":").append(t.a).append(",\"b\":").append(t.b)
+                    .append(",\"l\":").append(phase == Phase.PLAYING && game.canPlay(seat, t, Domino.LEFT))
+                    .append(",\"r\":").append(phase == Phase.PLAYING && game.canPlay(seat, t, Domino.RIGHT))
+                    .append('}');
+        }
+        j.append("],\"seats\":[");
+        for (int i = 0; i < seats.length; i++) {
+            if (i > 0) j.append(',');
+            j.append("{\"name\":\"").append(seats[i].name).append("\",\"count\":").append(game.hand(i).size())
+                    .append(",\"score\":").append(game.score(i)).append(",\"bot\":").append(seats[i].bot)
+                    .append('}');
+        }
+        j.append(']');
+    }
+
+    private void mheibesJson(StringBuilder j, int me) {
+        Mheibes m = mheibes;
+        boolean shown = m.stage() == Mheibes.Stage.REVEAL || m.stage() == Mheibes.Stage.OVER;
+        boolean onHidingTeam = m.teamOf(me) == m.hidingTeam();
+        // Before the reveal only the leader who hid it and the person holding it know where the ring is.
+        boolean iKnow = shown || (onHidingTeam && (me == m.hidingLeader()
+                || (m.ringHand() >= 0 && m.handOwner(m.ringHand()) == me)));
+        j.append(",\"m\":{\"stage\":\"").append(m.stage()).append("\",\"hiding\":").append(m.hidingTeam())
+                .append(",\"myTeam\":").append(m.teamOf(me))
+                .append(",\"scores\":[").append(m.score(0)).append(',').append(m.score(1)).append(']')
+                .append(",\"target\":").append(m.target).append(",\"round\":").append(m.round())
+                .append(",\"hider\":\"").append(people.get(m.hidingLeader()).name)
+                .append("\",\"hunter\":\"").append(people.get(m.guessingLeader()).name)
+                .append("\",\"iHide\":").append(m.stage() == Mheibes.Stage.HIDING && me == m.hidingLeader())
+                .append(",\"iHunt\":").append(m.stage() == Mheibes.Stage.GUESSING && me == m.guessingLeader())
+                .append(",\"last\":\"").append(m.last()).append("\",\"lastHand\":").append(m.lastHand())
+                .append(",\"winner\":").append(m.winner())
+                .append(",\"ring\":").append(iKnow ? m.ringHand() : -1)
+                .append(",\"hands\":[");
+        for (int h = 0; h < m.hands(); h++) {
+            if (h > 0) j.append(',');
+            int owner = m.handOwner(h);
+            j.append("{\"name\":\"").append(people.get(owner).name).append("\",\"side\":").append(m.handSide(h))
+                    .append(",\"open\":").append(m.isOpen(h)).append(",\"mine\":").append(owner == me).append('}');
+        }
+        j.append("],\"teams\":[");
+        for (int t = 0; t < 2; t++) {
+            if (t > 0) j.append(',');
+            j.append('[');
+            int[] members = m.team(t);
+            for (int i = 0; i < members.length; i++) {
                 if (i > 0) j.append(',');
-                j.append("{\"id\":").append(t.id()).append(",\"a\":").append(t.a).append(",\"b\":").append(t.b)
-                        .append(",\"l\":").append(phase == Phase.PLAYING && game.canPlay(seat, t, Domino.LEFT))
-                        .append(",\"r\":").append(phase == Phase.PLAYING && game.canPlay(seat, t, Domino.RIGHT))
-                        .append('}');
-            }
-            j.append("],\"seats\":[");
-            for (int i = 0; i < seats.length; i++) {
-                if (i > 0) j.append(',');
-                j.append("{\"name\":\"").append(seats[i].name).append("\",\"count\":").append(game.hand(i).size())
-                        .append(",\"score\":").append(game.score(i)).append(",\"bot\":").append(seats[i].bot)
-                        .append('}');
+                j.append('"').append(people.get(members[i]).name).append('"');
             }
             j.append(']');
         }
-        return j.append('}').toString();
+        j.append("]}");
+    }
+
+    private void wheelJson(StringBuilder j) {
+        j.append(",\"w\":{\"q\":\"").append(Wheel.question(wheelQuestion, true))
+                .append("\",\"spinning\":").append(wheelSpinning)
+                .append(",\"winner\":\"").append(wheelWinner >= 0 && !wheelSpinning ? people.get(wheelWinner).name : "")
+                .append("\"}");
     }
 }

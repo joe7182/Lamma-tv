@@ -36,6 +36,9 @@ import tv.lamma.core.PrayerTimes;
  * and repainted only when the light has changed (at most once a minute, around dawn and dusk). A frame is
  * then the sky's gradient, that bitmap, and a few hundred dots and lines. It animates only while it is on
  * screen.
+ *
+ * On a small TV, or when its owner asks (Lamma.liveBackdrop), the backdrop is still: the same picture for
+ * the hour, redrawn once a minute and never animated, which costs next to nothing.
  */
 public final class SceneView extends View {
 
@@ -44,6 +47,7 @@ public final class SceneView extends View {
     private static final long FRAME_MILLIS = 100;
     private static final long REFRESH_MILLIS = 20_000;
     private static final long REPAINT_MILLIS = 60_000;
+    private static final long STILL_MILLIS = 60_000;
 
     /** One look of the sky. Scenes are blends of two of these. */
     static final class Key {
@@ -135,6 +139,7 @@ public final class SceneView extends View {
     private long refreshedAt;
     private float now = 720, rise = 360, set = 1080;
     private boolean arabic;
+    private boolean live = true;
     private Shader skyShader;
     private int skyHash;
 
@@ -192,6 +197,8 @@ public final class SceneView extends View {
     private void refresh() {
         refreshedAt = SystemClock.uptimeMillis();
         arabic = Lamma.arabic(getContext());
+        // A preview always moves; Home follows the owner's choice and the TV's size.
+        live = overrideCountry != null || Lamma.liveBackdrop(getContext());
         String country = overrideCountry != null ? overrideCountry : Lamma.country(getContext());
         if (scene == null || !country.equals(sceneCountry)) {
             scene = Skylines.of(country);
@@ -270,7 +277,8 @@ public final class SceneView extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (SystemClock.uptimeMillis() - refreshedAt > REFRESH_MILLIS) refresh();
-        float t = (SystemClock.uptimeMillis() - born) / 1000f;
+        // Still: time stands at one moment, so stars, clouds and water keep one pleasant arrangement.
+        float t = live ? (SystemClock.uptimeMillis() - born) / 1000f : 40f;
         Key k = at(now, rise, set);
         // Fill the screen, keeping the design's proportions (a 16:9 TV shows all of it).
         float scale = Math.max(getWidth() / W, getHeight() / H);
@@ -290,7 +298,7 @@ public final class SceneView extends View {
             c.drawRect(0, B, W, H, paint);
         }
         c.restore();
-        if (getWindowVisibility() == VISIBLE && isShown()) postInvalidateDelayed(FRAME_MILLIS);
+        if (getWindowVisibility() == VISIBLE && isShown()) postInvalidateDelayed(live ? FRAME_MILLIS : STILL_MILLIS);
     }
 
     @Override

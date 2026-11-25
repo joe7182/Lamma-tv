@@ -7,8 +7,9 @@ import java.util.Map;
 
 /**
  * The family's weekly table: who won how many matches since Saturday, and who is making the tea. Kept as
- * plain text, one finished match a line ({@code epochDay|winner|player\tplayer...}), so it lives in a single
- * preference and needs no Android to test. Only people are recorded; a match a bot wins has an empty winner.
+ * plain text, one finished match a line ({@code epochDay|winner\twinner...|player\tplayer...}), so it lives
+ * in a single preference and needs no Android to test. Only people are recorded: a match a bot wins has no
+ * winner, and a team game lists every member of the winning team.
  */
 public final class Scoreboard {
 
@@ -41,9 +42,16 @@ public final class Scoreboard {
 
     /** The stored text with one more finished match, oldest lines dropped past a few hundred. */
     public static String add(String stored, long epochDay, String winner, List<String> people) {
+        List<String> winners = new ArrayList<>();
+        if (winner != null && !winner.isEmpty()) winners.add(winner);
+        return add(stored, epochDay, winners, people);
+    }
+
+    /** As above, for a match several people won together. */
+    public static String add(String stored, long epochDay, List<String> winners, List<String> people) {
         if (people.isEmpty()) return stored == null ? "" : stored;
         StringBuilder line = new StringBuilder().append(epochDay).append('|')
-                .append(winner == null ? "" : winner).append('|');
+                .append(String.join("\t", winners)).append('|');
         for (int i = 0; i < people.size(); i++) {
             if (i > 0) line.append('\t');
             line.append(people.get(i));
@@ -78,12 +86,13 @@ public final class Scoreboard {
                     continue;
                 }
                 if (day < from || day > todayEpochDay) continue;
+                List<String> winners = java.util.Arrays.asList(parts[1].split("\t"));
                 for (String name : parts[2].split("\t")) {
                     if (name.isEmpty()) continue;
                     Row row = rows.get(name);
                     if (row == null) rows.put(name, row = new Row(name));
                     row.played++;
-                    if (name.equals(parts[1])) row.wins++;
+                    if (winners.contains(name)) row.wins++;
                 }
             }
         }
@@ -93,13 +102,22 @@ public final class Scoreboard {
     }
 
     /**
-     * Who makes the tea: the person at the bottom of this week's table. Null until two people have played,
-     * and null while the bottom two are level in both wins and matches, so nobody is blamed on a tie.
+     * Who makes the tea: whoever is at the bottom of this week's table. People level at the bottom (a team
+     * that lost together) share it, their names joined by {@code joiner}. Null until two people have played,
+     * and null while everybody is level, so nobody is blamed on a tie.
      */
-    public static String teaMaker(List<Row> week) {
+    public static String teaMaker(List<Row> week, String joiner) {
         if (week.size() < 2) return null;
-        Row last = week.get(week.size() - 1), above = week.get(week.size() - 2);
-        if (last.wins == above.wins && last.played == above.played) return null;
-        return last.name;
+        Row last = week.get(week.size() - 1);
+        List<String> names = new ArrayList<>();
+        for (Row row : week) {
+            if (row.wins == last.wins && row.played == last.played) names.add(row.name);
+        }
+        if (names.size() == week.size()) return null;
+        return String.join(joiner, names);
+    }
+
+    public static String teaMaker(List<Row> week) {
+        return teaMaker(week, " و ");
     }
 }

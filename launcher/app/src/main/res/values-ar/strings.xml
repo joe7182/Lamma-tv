@@ -10,8 +10,16 @@
     <string name="lamma_estimate">موعد تقديري</string>
     <string name="lamma_choose_city">اختر مدينتك</string>
     <string name="lamma_current_city">مدينة المواقيت · %1$s</string>
+    <string name="lamma_backdrop_auto">الخلفية · تلقائي (%1$s على هذا التلفزيون)</string>
+    <string name="lamma_backdrop_live">الخلفية · متحركة</string>
+    <string name="lamma_backdrop_still">الخلفية · ثابتة (الأخف)</string>
+    <string name="lamma_backdrop_word_live">متحركة</string>
+    <string name="lamma_backdrop_word_still">ثابتة</string>
     <string name="lamma_iftar_preview">معاينة وضع الإفطار</string>
-    <string name="lamma_domino">دومينو لمّة</string>
+    <string name="lamma_domino">ألعاب لمّة</string>
+    <string name="lamma_game_domino">دومينو</string>
+    <string name="lamma_game_mheibes">محيبس</string>
+    <string name="lamma_game_wheel">دولاب القرار</string>
     <string name="choose_country">اختر دولتك</string>
     <string name="current_country">الدولة · %1$s</string>
     <string name="app_name">لمّة</string>
