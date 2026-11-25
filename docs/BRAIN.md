@@ -87,6 +87,15 @@ branding/                                      الشعار والبانرات �
 - **اللانشر بعد الفصل:** رجع بلا صلاحية `INTERNET` وبلا مكتبة zxing، وبقي فيه من لمّة: التحية والبطاقات، المواقيت والإفطار، الخلفية، الإعدادات، ومستقبِل الضبط. صف «ألعاب لمّة» في الإعدادات يظهر فقط إذا تطبيق الألعاب مركّب.
 - للتجربة: `adb shell am start -n tv.lamma.games/tv.lamma.games.Proverbs` (أو Domino/Mheibes/Charades/Wheel).
 
+### الخلفيات صور (من 2026-11-25)
+
+الخلفية الافتراضية صارت صورًا عبر نظام ثيمات CleanYourTV بدل الرسم الحي: 10 دول × (صباح، مساء، ليل) + رمضان والعيد ورأس السنة. التفاصيل وطريقة الصنع في `themes/README.md`. الأمر: `python tools/lamma.py theme --country KW --host <العنوان>`.
+
+- بطلب يوسف: لكل **دولة** لا لكل مدينة، والمواسم تتبدّل تلقائيًا «كخلفية فقط».
+- وقت اليوم يختاره كود CleanYourTV الأصلي؛ الموسم يختاره `LammaSeason` (سطران في `WallpaperPlayer.playable`، محميان: أي خطأ يرجع للسلوك الأصلي).
+- الرسم الحي (`SceneView`) ما زال في الكود ويظهر فقط حين لا يوجد ثيم بصور، أي بعد `theme.sh --reset`.
+- الثيم والدولة في الإعدادات مستقلان الآن: التحية تتبع `lamma_country` والصورة تتبع الثيم المرفوع. المثبّت يجب أن يضبطهما معًا.
+
 ### نقاط الربط مع اللانشر الأصلي
 
 كل تعديل في ملفات `com/gathin/tvhome/` يُسجَّل هنا حتى نعيد تطبيقه عند ترقية المصدر.
@@ -108,6 +117,7 @@ branding/                                      الشعار والبانرات �
 | `AndroidManifest.xml` | سطران في `<queries>` لتطبيق الألعاب ومزوّده، `IftarActivity`، `ScenePreviewActivity`، المستقبِل `LammaConfig`، وأيقونة وبانر لمّة |
 | `res/layout/activity_launcher_settings.xml` | صف `lammaBackdropChoice` |
 | `app/build.gradle` | لا شيء (مكتبة zxing انتقلت مع الألعاب) |
+| `WallpaperPlayer.java` (`playable`) | ثلاثة أسطر: صورة الموسم أولًا (`LammaSeason.pick`)، واستبعاد صور المواسم من ثيم بلا أوقات |
 | `res/values/strings.xml` و`values-ar` | نصوص `lamma_*` |
 
 ## الأداء ووعد «تلفزيون أخف»

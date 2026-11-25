@@ -158,7 +158,10 @@ final class WallpaperPlayer {
 
     /** The pictures the rotation picks from now: wallpaper_moods' group for the time of day, or the whole collection. */
     private List<File> playable() {
-        if (moods.isEmpty()) return files;
+        // Lamma: in Ramadan, on the Eids and at New Year the theme's picture for that season comes first.
+        List<File> seasonal = tv.lamma.LammaSeason.pick(image.getContext(), files);
+        if (seasonal != null) return seasonal;
+        if (moods.isEmpty()) return tv.lamma.LammaSeason.everyday(files);
         LocalDateTime now = LocalDateTime.now();
         if (!now.toLocalDate().equals(sunDay)) {
             sunDay = now.toLocalDate();

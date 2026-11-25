@@ -9,10 +9,15 @@
     python tools/lamma.py home    [-s SERIAL] --set | --restore   make Lamma the Home screen, or put the old one back
     python tools/lamma.py clean   [-s SERIAL]                     read-only: which tested cleanup list fits this TV?
     python tools/lamma.py report  [-s SERIAL]                     read-only: what is on the TV now, and how to undo it
+    python tools/lamma.py theme   --country IQ [--host IP[:PORT]] build the country's backdrop theme, and push it
 
 `check` prints JSON with the TV's facts and a recommended backdrop: "live" (the moving skyline) for a TV with
 memory to spare, "still" for a small one. `install` never touches the Home setting; `home --set` records the
 current Home first (in ~/.lamma-tv/) so `home --restore` can put it back.
+
+`theme` puts a country's three pictures (morning, evening, night) and the three seasonal ones (Ramadan, Eid,
+New Year) into one folder under ~/.lamma-tv/, and with --host hands that folder to CleanYourTV's own
+cleanup/tools/theme.sh, which is the tested way onto the TV. Without --host it only builds the folder.
 
 `clean` changes nothing either: it looks through cleanup/examples (CleanYourTV's tested lists) for this TV's
 model, saves the TV's package list under ~/.lamma-tv/, and says how the tested lists treat each package. The
@@ -270,6 +275,22 @@ def configure(tv, country, city, backdrop):
     return dict(pair.split("=", 1) for pair in data.group(1).split() if "=" in pair)
 
 
+def build_theme(country, out=None, themes=None):
+    """The folder CleanYourTV's theme tool takes: config.json and wallpapers/, country pictures plus seasons."""
+    themes = themes or os.path.join(ROOT, "themes")
+    source = os.path.join(themes, country.lower())
+    if not os.path.isfile(os.path.join(source, "config.json")):
+        raise SystemExit("No backdrop theme for %s in %s" % (country, themes))
+    out = out or os.path.join(os.path.expanduser("~"), ".lamma-tv", "theme-" + country.lower())
+    shutil.rmtree(out, ignore_errors=True)
+    shutil.copytree(source, out)
+    seasons = os.path.join(themes, "seasons")
+    for name in sorted(os.listdir(seasons)) if os.path.isdir(seasons) else []:
+        if name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            shutil.copy2(os.path.join(seasons, name), os.path.join(out, "wallpapers", name))
+    return out
+
+
 def record_path(tv):
     serial = tv.serial or tv.run("get-serialno").strip()
     folder = os.path.join(os.path.expanduser("~"), ".lamma-tv")
@@ -280,7 +301,9 @@ def record_path(tv):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["find", "devices", "check", "install", "config", "home", "clean",
-                                            "report"])
+                                            "report", "theme"])
+    parser.add_argument("--host", help="theme: the TV's address, to push the theme with cleanup/tools/theme.sh")
+    parser.add_argument("--out", help="theme: where to build the folder (default ~/.lamma-tv/theme-<country>)")
     parser.add_argument("-s", "--serial")
     parser.add_argument("--adb")
     parser.add_argument("--apk")
@@ -304,6 +327,23 @@ def main():
                      "Nothing answered. Is network debugging on, and are the TV and this computer on the same "
                      "Wi-Fi? Newer TVs use 'Wireless debugging' on another port, shown on the TV's own screen."),
         }, ensure_ascii=False, indent=2))
+        return
+    if args.command == "theme":
+        if not args.country:
+            sys.exit("Pass --country (one of %s)." % ", ".join(COUNTRIES))
+        folder = build_theme(args.country, args.out)
+        report = {"theme_folder": folder, "pictures": sorted(os.listdir(os.path.join(folder, "wallpapers")))}
+        if args.host:
+            # CleanYourTV's own script does the pushing; it restarts Home and checks every file arrived.
+            pushed = subprocess.run(["bash", "tools/theme.sh", folder], cwd=os.path.join(ROOT, "cleanup"),
+                                    env=dict(os.environ, TV_HOST=args.host), capture_output=True, text=True,
+                                    encoding="utf-8", errors="replace")
+            report["pushed"] = pushed.returncode == 0
+            report["theme_sh"] = (pushed.stdout + pushed.stderr).strip().splitlines()[-1:] or [""]
+            report["undo"] = "cd cleanup && TV_HOST=%s bash tools/theme.sh --reset" % args.host
+        else:
+            report["next"] = "cd cleanup && TV_HOST=<address> bash tools/theme.sh " + folder
+        print(json.dumps(report, ensure_ascii=False, indent=2))
         return
     tv = Tv(find_adb(args.adb), args.serial)
 

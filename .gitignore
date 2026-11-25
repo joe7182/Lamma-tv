@@ -33,3 +33,6 @@ __pycache__/
 
 # full-size storyboard originals (large PNGs) stay local
 marketing/reel-storyboard/source/
+
+# full-size backdrop originals (large PNGs) stay local
+themes/source/

@@ -49,6 +49,29 @@ public final class LammaOccasion {
         return best;
     }
 
+    /**
+     * The season the day falls in, for the seasonal backdrop: "ramadan" for the whole month, "eid" for the
+     * three days of Fitr and the four of Adha, "newyear" on the last day of the year and the first of the
+     * next, otherwise null. Hijri days come from the platform's Umm al-Qura table, so the true day may be
+     * one earlier or later where the moon is sighted locally.
+     */
+    public static String season(LocalDate today) {
+        if ((today.getMonthValue() == 12 && today.getDayOfMonth() == 31)
+                || (today.getMonthValue() == 1 && today.getDayOfMonth() == 1)) {
+            return "newyear";
+        }
+        try {
+            HijrahDate hijri = HijrahDate.from(today);
+            int month = hijri.get(ChronoField.MONTH_OF_YEAR), day = hijri.get(ChronoField.DAY_OF_MONTH);
+            if (month == 9) return "ramadan";
+            if (month == 10 && day <= 3) return "eid";
+            if (month == 12 && day >= 10 && day <= 13) return "eid";
+        } catch (DateTimeException ignored) {
+            // Outside the table's years: no season.
+        }
+        return null;
+    }
+
     private static LammaOccasion earlier(LammaOccasion best, LocalDate today, Kind kind,
                                          int year, int month, int day) {
         LocalDate candidate = LocalDate.from(HijrahDate.of(year, month, day));

@@ -104,5 +104,21 @@ class Finding(unittest.TestCase):
         self.assertEqual([], tool.scan(["127.0.0.1"], port=port, timeout=0.3))
 
 
+
+class ThemeTest(unittest.TestCase):
+    def test_theme_folder_has_times_of_day_and_seasons(self):
+        import json, tempfile
+        for country in tool.COUNTRIES:
+            out = tool.build_theme(country, os.path.join(tempfile.mkdtemp(), "t"))
+            names = set(os.listdir(os.path.join(out, "wallpapers")))
+            self.assertEqual({"morning.jpg", "evening.jpg", "night.jpg", "ramadan.jpg", "eid.jpg", "newyear.jpg"},
+                             names, country)
+            config = json.load(open(os.path.join(out, "config.json"), encoding="utf-8"))
+            self.assertTrue(config["wallpaper"])
+            # Seasonal pictures are in no time-of-day group, so ordinary days never show them.
+            listed = {n for group in config["wallpaper_moods"].values() for n in group}
+            self.assertEqual({"morning.jpg", "evening.jpg", "night.jpg"}, listed)
+
+
 if __name__ == "__main__":
     unittest.main()
