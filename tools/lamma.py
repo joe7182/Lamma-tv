@@ -8,10 +8,18 @@
     python tools/lamma.py config  [-s SERIAL] [--country .. --city ..] [--method JAFARI] [--offsets 0,0,0,2,0]
                                   [--hijri -1|0|1] [--backdrop auto|live|still] [--host IP]   set, or just report
     python tools/lamma.py adhan   [-s SERIAL] --file adhan.mp3     copy the owner's own recording of the call to prayer
-    python tools/lamma.py home    [-s SERIAL] --set | --restore   make Lamma the Home screen, or put the old one back
+    python tools/lamma.py home    [-s SERIAL] --set --host IP [--apk FILE] [--stock PKG|none]   make Lamma the Home screen
+    python tools/lamma.py home    [-s SERIAL] --restore           put the TV's own Home screen back
     python tools/lamma.py clean   [-s SERIAL]                     read-only: which tested cleanup list fits this TV?
     python tools/lamma.py report  [-s SERIAL]                     read-only: what is on the TV now, and how to undo it
     python tools/lamma.py theme   --country IQ [--host IP[:PORT]] build the country's backdrop theme, and push it
+
+`home --set` does not switch Home itself. It hands the job to CleanYourTV's own launcher/build-and-install.sh,
+unchanged, with SKIP_BUILD=1 and the ready-made APK: that script knows the stock launchers, the chooser and
+set-up-wizard cases, starts the new launcher before it disables the old one, and rolls back if Home does not
+end up where it should. Lamma only records what Home was and which stock launcher the script disabled (in
+~/.lamma-tv/), so `home --restore` can enable it again and give it Home back, with the same two commands
+the script's own rollback uses.
 
 `check` prints JSON with the TV's facts and a recommended backdrop: "live" (the moving skyline) for a TV with
 memory to spare, "still" for a small one. `install` never touches the Home setting; `home --set` records the
@@ -324,6 +332,26 @@ def build_theme(country, out=None, themes=None):
     return out
 
 
+def handover(host, apk, stock=None):
+    """Runs CleanYourTV's build-and-install.sh, as it is, on a ready-made APK. Returns (ok, output)."""
+    # The script expects its tools one folder up, which is how CleanYourTV is laid out; cleanup/ is that
+    # layout without the launcher, so a copy of the script is staged there with the APK where it looks.
+    stage = os.path.join(ROOT, "cleanup", "launcher")
+    shutil.rmtree(stage, ignore_errors=True)
+    release = os.path.join(stage, "app", "build", "outputs", "apk", "release")
+    os.makedirs(release)
+    shutil.copy2(os.path.join(ROOT, "launcher", "build-and-install.sh"), stage)
+    shutil.copy2(os.path.join(ROOT, "launcher", "app", "build.gradle"), os.path.join(stage, "app"))
+    shutil.copy2(apk, os.path.join(release, "app-release.apk"))
+    env = dict(os.environ, TV_HOST=host, SKIP_BUILD="1")
+    if stock:
+        env["STOCK_LAUNCHER"] = stock
+    run = subprocess.run(["bash", "launcher/build-and-install.sh"], cwd=os.path.join(ROOT, "cleanup"), env=env,
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    shutil.rmtree(stage, ignore_errors=True)
+    return run.returncode == 0, (run.stdout + run.stderr).strip()
+
+
 def record_path(tv):
     serial = tv.serial or tv.run("get-serialno").strip()
     folder = os.path.join(os.path.expanduser("~"), ".lamma-tv")
@@ -348,6 +376,7 @@ def main():
     parser.add_argument("--country", choices=COUNTRIES)
     parser.add_argument("--city")
     parser.add_argument("--backdrop", choices=["auto", "live", "still"])
+    parser.add_argument("--stock", help="home --set: the stock launcher to disable, or none (default: the script finds it)")
     parser.add_argument("--set", action="store_true")
     parser.add_argument("--restore", action="store_true")
     args = parser.parse_args()
@@ -482,20 +511,53 @@ def main():
         if args.set == args.restore:
             sys.exit("Pass exactly one of --set or --restore.")
         if args.set:
+            apk = args.apk or os.path.join(ROOT, "dist", "lamma-home.apk")
+            if not args.host:
+                sys.exit("home --set needs --host <TV address>: CleanYourTV's install script does the switch.")
+            if not os.path.isfile(apk):
+                sys.exit("No launcher APK at %s; pass --apk or run tools/release.sh." % apk)
             current = gather(tv)["home_now"]
-            if not current.startswith(PACKAGE) and not os.path.exists(path):
+            record = {}
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    record = json.load(f)
+            if not current.startswith(PACKAGE):
+                # Written before anything changes, so there is a way back even if the run is cut short.
+                record.update({"home_before": current, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S")})
                 with open(path, "w", encoding="utf-8") as f:
-                    json.dump({"home_before": current, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
-            print(tv.shell("cmd package set-home-activity " + HOME_ACTIVITY))
-            print("Home before:", current, "(recorded in " + path + ")")
+                    json.dump(record, f)
+            ok, out = handover(args.host, apk, args.stock)
+            stock = re.search(r"^Stock launcher: (\S+)", out, re.M)
+            if stock and stock.group(1) != "none":
+                record["stock_disabled"] = stock.group(1)
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(record, f)
+            print(out)
+            print(json.dumps({"switched": ok, "home_before": record.get("home_before"),
+                              "stock_disabled": record.get("stock_disabled"), "record": path,
+                              "home_now": gather(tv)["home_now"]}, ensure_ascii=False))
+            if not ok:
+                sys.exit(1)
         else:
             if not os.path.exists(path):
                 sys.exit("No record of the Home screen from before Lamma for this TV (" + path + ").")
             with open(path, encoding="utf-8") as f:
-                before = json.load(f)["home_before"]
-            print(tv.shell("cmd package set-home-activity " + before))
-            print("Home restored to:", before)
-        print("Home now:", gather(tv)["home_now"])
+                record = json.load(f)
+            stock = record.get("stock_disabled")
+            before = record.get("home_before", "")
+            if stock:
+                # The same two commands as the rollback in CleanYourTV's build-and-install.sh.
+                print(tv.shell("pm enable --user 0 " + stock, check=False).strip())
+                print(tv.shell("cmd package set-home-activity --user 0 $(cmd package resolve-activity --brief "
+                               "-a android.intent.action.MAIN -c android.intent.category.HOME %s | tail -n 1)"
+                               % stock, check=False).strip())
+            elif before and "/" in before:
+                print(tv.shell("cmd package set-home-activity --user 0 " + before, check=False).strip())
+            now = gather(tv)["home_now"]
+            back = bool(stock and now.startswith(stock)) or (not stock and now == before)
+            print(json.dumps({"restored": back, "home_now": now, "expected": stock or before}, ensure_ascii=False))
+            if not back:
+                sys.exit(1)
 
 
 if __name__ == "__main__":

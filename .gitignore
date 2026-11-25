@@ -36,3 +36,6 @@ marketing/reel-storyboard/source/
 
 # full-size backdrop originals (large PNGs) stay local
 themes/source/
+
+# staging for CleanYourTV's install script (tools/lamma.py home --set)
+cleanup/launcher/
