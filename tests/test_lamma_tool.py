@@ -70,5 +70,39 @@ class Candidates(unittest.TestCase):
         self.assertEqual([], tool.candidates({"device": "", "model": "", "brand": "Xiaomi"}))
 
 
+class Finding(unittest.TestCase):
+    def test_the_tvs_time_zone_suggests_the_country_and_its_capital(self):
+        self.assertEqual({"country": "IQ", "city": "baghdad"}, tool.place_for("Asia/Baghdad"))
+        self.assertEqual({"country": "KW", "city": "kuwait"}, tool.place_for(" Asia/Kuwait "))
+        self.assertIsNone(tool.place_for("Europe/London"))
+        self.assertIsNone(tool.place_for(""))
+
+    def test_every_suggested_city_is_one_the_app_knows(self):
+        java = open(os.path.join(os.path.dirname(__file__), "..", "launcher", "app", "src", "main", "java", "tv",
+                                 "lamma", "core", "Cities.java"), encoding="utf-8").read()
+        for zone, (country, city) in tool.ZONES.items():
+            self.assertIn('new City("%s", "%s"' % (country, city), java, zone)
+        self.assertEqual(sorted(tool.COUNTRIES), sorted(c for c, _ in tool.ZONES.values()))
+
+    def test_neighbours_are_the_rest_of_the_same_network(self):
+        others = tool.neighbours("192.168.0.105")
+        self.assertEqual(253, len(others))
+        self.assertIn("192.168.0.1", others)
+        self.assertIn("192.168.0.254", others)
+        self.assertNotIn("192.168.0.105", others)
+
+    def test_scan_reports_only_addresses_that_answer(self):
+        import socket
+        server = socket.socket()
+        server.bind(("127.0.0.1", 0))
+        server.listen(1)
+        port = server.getsockname()[1]
+        try:
+            self.assertEqual(["127.0.0.1"], tool.scan(["127.0.0.1"], port=port))
+        finally:
+            server.close()
+        self.assertEqual([], tool.scan(["127.0.0.1"], port=port, timeout=0.3))
+
+
 if __name__ == "__main__":
     unittest.main()

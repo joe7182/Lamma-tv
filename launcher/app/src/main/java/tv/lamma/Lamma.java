@@ -73,6 +73,17 @@ public final class Lamma {
         }
     }
 
+    /**
+     * Where a Home tile stands by default: Lamma's games first (dominoes, Mheibes, the wheel), every other
+     * app after them in the launcher's usual order. The family can still move any tile where they like.
+     */
+    public static int tileRank(String activityClass) {
+        if ("tv.lamma.games.Domino".equals(activityClass)) return 0;
+        if ("tv.lamma.games.Mheibes".equals(activityClass)) return 1;
+        if ("tv.lamma.games.Wheel".equals(activityClass)) return 2;
+        return 9;
+    }
+
     public static String backdropChoice(Context context) {
         String saved = prefs(context).getString(BACKDROP_KEY, "auto");
         return "live".equals(saved) || "still".equals(saved) ? saved : "auto";

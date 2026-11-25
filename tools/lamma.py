@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Lamma TV's installer helper. It talks to one TV over adb and never changes it without being asked.
 
+    python tools/lamma.py find                                    look for TVs on this network (port 5555 open)
     python tools/lamma.py devices
     python tools/lamma.py check   [-s SERIAL]                     read-only: what TV is this, what can it take?
     python tools/lamma.py install [-s SERIAL] --apk FILE [--country IQ --city basra --backdrop auto|live|still]
     python tools/lamma.py config  [-s SERIAL] [--country .. --city .. --backdrop ..]   set or just report
     python tools/lamma.py home    [-s SERIAL] --set | --restore   make Lamma the Home screen, or put the old one back
     python tools/lamma.py clean   [-s SERIAL]                     read-only: which tested cleanup list fits this TV?
+    python tools/lamma.py report  [-s SERIAL]                     read-only: what is on the TV now, and how to undo it
 
 `check` prints JSON with the TV's facts and a recommended backdrop: "live" (the moving skyline) for a TV with
 memory to spare, "still" for a small one. `install` never touches the Home setting; `home --set` records the
@@ -23,8 +25,10 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
+import threading
 import time
 
 PACKAGE = "com.gathin.tvhome"
@@ -37,6 +41,13 @@ LIVE_MIN_MB = 1600
 COMFORT_MB = 2500
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXAMPLES = os.path.join(ROOT, "cleanup", "examples")
+# The TV's own time zone says where the family lives; the capital is the first guess for the city.
+ZONES = {
+    "Asia/Baghdad": ("IQ", "baghdad"), "Asia/Dubai": ("AE", "abudhabi"), "Asia/Muscat": ("OM", "muscat"),
+    "Asia/Riyadh": ("SA", "riyadh"), "Asia/Amman": ("JO", "amman"), "Asia/Beirut": ("LB", "beirut"),
+    "Asia/Damascus": ("SY", "damascus"), "Asia/Bahrain": ("BH", "manama"), "Asia/Qatar": ("QA", "doha"),
+    "Asia/Kuwait": ("KW", "kuwait"),
+}
 COUNTRIES = ["IQ", "AE", "OM", "SA", "JO", "LB", "SY", "BH", "QA", "KW"]
 
 
@@ -70,6 +81,60 @@ class Tv:
 
     def prop(self, name):
         return self.shell("getprop " + name, check=False)
+
+
+def place_for(zone):
+    """The country and city to suggest for a TV in this time zone, or None when it is not one of Lamma's ten."""
+    found = ZONES.get((zone or "").strip())
+    return {"country": found[0], "city": found[1]} if found else None
+
+
+def local_networks():
+    """This computer's own IPv4 addresses on home-style networks, e.g. ['192.168.0.105']."""
+    found = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.append(info[4][0])
+    except OSError:
+        pass
+    try:
+        # The address this computer would use to reach the wider network; nothing is sent.
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        probe.connect(("192.0.2.1", 9))
+        found.append(probe.getsockname()[0])
+        probe.close()
+    except OSError:
+        pass
+    private = [a for a in dict.fromkeys(found)
+               if a.startswith("192.168.") or a.startswith("10.") or re.match(r"172\.(1[6-9]|2\d|3[01])\.", a)]
+    return private
+
+
+def neighbours(address):
+    """The other 253 addresses that share this one's first three numbers."""
+    head, _, last = address.rpartition(".")
+    return [head + "." + str(n) for n in range(1, 255) if str(n) != last]
+
+
+def scan(addresses, port=5555, timeout=0.4):
+    """Which of these addresses accept a connection on the port. Only knocks; sends nothing."""
+    answered = []
+    lock = threading.Lock()
+
+    def knock(address):
+        try:
+            with socket.create_connection((address, port), timeout=timeout):
+                with lock:
+                    answered.append(address)
+        except OSError:
+            pass
+
+    threads = [threading.Thread(target=knock, args=(a,), daemon=True) for a in addresses]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout + 1)
+    return sorted(answered, key=lambda a: [int(x) for x in a.split(".")])
 
 
 def recommend(facts):
@@ -167,6 +232,7 @@ def gather(tv):
     brand = tv.prop("ro.product.brand")
     facts = {
         "brand": brand,
+        "timezone": tv.prop("persist.sys.timezone"),
         "model": tv.prop("ro.product.model"),
         "device": tv.prop("ro.product.device"),
         "android": tv.prop("ro.build.version.release"),
@@ -184,6 +250,7 @@ def gather(tv):
         "lamma_installed": ("package:" + PACKAGE) in packages.split(),
         "emulator": tv.prop("ro.kernel.qemu") == "1" or "emulator" in tv.prop("ro.build.characteristics"),
     }
+    facts["suggested_place"] = place_for(facts["timezone"])
     facts["recommendation"] = recommend(facts)
     return facts
 
@@ -212,7 +279,8 @@ def record_path(tv):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["devices", "check", "install", "config", "home", "clean"])
+    parser.add_argument("command", choices=["find", "devices", "check", "install", "config", "home", "clean",
+                                            "report"])
     parser.add_argument("-s", "--serial")
     parser.add_argument("--adb")
     parser.add_argument("--apk")
@@ -222,6 +290,21 @@ def main():
     parser.add_argument("--set", action="store_true")
     parser.add_argument("--restore", action="store_true")
     args = parser.parse_args()
+    if args.command == "find":
+        # No adb needed: this only looks for the port a TV opens when network debugging is on.
+        mine = local_networks()
+        found = []
+        for address in mine:
+            found += [a for a in scan(neighbours(address)) if a not in found]
+        print(json.dumps({
+            "this_computer": mine,
+            "port_5555_open": found,
+            "next": ("adb connect <address>:5555, then `check` it; the TV shows an Allow prompt the first time."
+                     if found else
+                     "Nothing answered. Is network debugging on, and are the TV and this computer on the same "
+                     "Wi-Fi? Newer TVs use 'Wireless debugging' on another port, shown on the TV's own screen."),
+        }, ensure_ascii=False, indent=2))
+        return
     tv = Tv(find_adb(args.adb), args.serial)
 
     if args.command == "devices":
@@ -266,6 +349,35 @@ def main():
             report["advice"] = ("Read the top folder's list and README in cleanup/examples before proposing anything. "
                                 "Apply with cleanup/tools/disable.sh and undo with cleanup/tools/restore.sh, "
                                 "following cleanup/AGENTS.md.")
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.command == "report":
+        facts = gather(tv)
+        disabled = [l[len("package:"):] for l in tv.shell("pm list packages -d", check=False).split()
+                    if l.startswith("package:")]
+        record = record_path(tv)
+        before = None
+        if os.path.exists(record):
+            with open(record, encoding="utf-8") as f:
+                before = json.load(f).get("home_before")
+        cleanup_records = []
+        folder = os.path.join(os.path.expanduser("~"), ".cleanyourtv")
+        if os.path.isdir(folder):
+            cleanup_records = sorted(f for f in os.listdir(folder) if f.startswith("recovery-"))
+        report = {
+            "tv": "%s %s, Android %s, %d MB" % (facts["brand"], facts["model"], facts["android"], facts["ram_mb"]),
+            "lamma_installed": facts["lamma_installed"],
+            "lamma": configure(tv, None, None, None) if facts["lamma_installed"] else None,
+            "home_now": facts["home_now"],
+            "home_before_lamma": before,
+            "lamma_is_home": facts["home_now"].startswith(PACKAGE),
+            "packages_disabled_now": len(disabled),
+            "cleanup_records_on_this_computer": cleanup_records,
+            "undo": {
+                "home": "python tools/lamma.py home --restore" if before else "Home was not changed by this tool.",
+                "cleanup": "cd cleanup && TV_HOST=<ip> tools/restore.sh <the list you applied>",
+                "lamma": "adb uninstall " + PACKAGE + " (after restoring Home)",
+            },
+        }
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.command == "home":
         path = record_path(tv)

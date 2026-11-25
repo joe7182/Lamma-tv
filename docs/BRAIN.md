@@ -81,7 +81,7 @@ branding/                                      الشعار والبانرات �
 
 | الملف | الربط |
 |---|---|
-| `MainActivity.java` | `updateLammaOccasion()` صار سطرًا واحدًا: `tv.lamma.LammaHome.bind(this)` |
+| `MainActivity.java` | `updateLammaOccasion()` صار سطرًا واحدًا: `tv.lamma.LammaHome.bind(this)`؛ وفي `fillHero()` نداء `LammaHome.spaceHeroName()` |
 | `LauncherSettingsActivity.java` | صف اختيار الدولة (من Codex) |
 | `WallpaperPlayer.java` | بلا صورة ثيم: يضيف `tv.lamma.scene.SceneView` خلفيةً بدل الصورة المدارية |
 | `res/values/config.xml` | `cinematic_scrim` من 40 إلى 16 حتى تظهر الخلفية |
@@ -92,7 +92,7 @@ branding/                                      الشعار والبانرات �
 | `res/layout/activity_main.xml` | حاوية `lammaAgenda`: التحية `lammaGreeting` وثلاث بطاقات داخل `lammaChips` |
 | `LauncherSettingsActivity.java` | نداءان لـ `LammaSettings.attach(this)`: عند الفتح وبعد تغيير الدولة |
 | `res/layout/activity_launcher_settings.xml` | ثلاثة صفوف: `lammaCityChoice`، `lammaIftarPreview`، `lammaDominoOpen` |
-| `AppAdapter.java` | السماح لأنشطة `tv.lamma.*` من حزمتنا بالظهور كمربعات |
+| `AppAdapter.java` | السماح لأنشطة `tv.lamma.*` من حزمتنا بالظهور كمربعات؛ وفي المقارنة: مربعات الألعاب أولًا افتراضيًا (`Lamma.tileRank`) بعد ترتيب المالك المحفوظ |
 | `AndroidManifest.xml` | صلاحية `INTERNET`، `GamesActivity` وثلاثة `activity-alias` للألعاب، `IftarActivity`، `ScenePreviewActivity`، المستقبِل `LammaConfig`، وأيقونة وبانر لمّة |
 | `res/layout/activity_launcher_settings.xml` | صف `lammaBackdropChoice` |
 | `app/build.gradle` | مكتبة `com.google.zxing:core:3.5.3` |
@@ -103,6 +103,7 @@ branding/                                      الشعار والبانرات �
 سؤال يوسف يوم 2026-11-25: هل لمّة فعلًا أخف من الموجود؟ الجواب الصريح وقتها: غير مثبت. ما تقرر:
 
 - **وضعان للخلفية في نفس التطبيق**: متحركة (`live`) وثابتة (`still`)، والافتراضي `auto`: متحركة إذا كانت ذاكرة التلفزيون 1.6 غيغا أو أكثر وليس معلَّمًا كقليل الذاكرة، وإلا ثابتة. الثابتة ترسم مرة في الدقيقة ولا تتحرك. الخيار في إعدادات اللانشر، ويُضبط أيضًا عبر adb.
+- **مقارنة مع Noor TV (2026-11-25)**: نور ينزّل آخر نسخة من CleanYourTV وقت التثبيت ويطبّق عليها رقعة، ويبني على كمبيوتر المستخدم، وتعطيله بسكربت من 13 سطرًا بلا فحوص. نحن نثبّت نسخة جرّبناها ونستخدم سكربتات CleanYourTV بفحوصها. القرار: نبقى على طريقتنا. لكن نور مجرَّب على تلفزيون حقيقي ودليله أسهل للمستخدم، فأخذنا منه خمس أفكار (لا كودًا): البحث عن التلفزيون تلقائيًا (`lamma.py find`)، اقتراح المدينة من المنطقة الزمنية (`suggested_place`)، التطمين برسائل قصيرة، إغلاق ADB في النهاية، وتقرير ختامي بأرقام (`lamma.py report`).
 - **المثبّت يسأل ويفحص قبل أن يثبّت**: `tools/lamma.py check` يقرأ الموديل والذاكرة وإصدار Android ويقترح الوضع، وClaude يشرح للمستخدم ويتركه يختار (`docs/INSTALL-GUIDE.md`).
 - **الضبط عبر adb**: المستقبِل `tv.lamma.LammaConfig` (محمي بصلاحية `WRITE_SECURE_SETTINGS` التي يملكها adb فقط) يضبط الدولة والمدينة والخلفية ويرجّع ما ضُبط.
 - **القياس على المحاكي**: ثابتة 0.0% من نواة، متحركة 2.7%، الذاكرة 58 ميغا في الحالتين (واجهة Google على نفس المحاكي 60 ميغا). APK الإصدار 1.2 ميغا (التطوير 3.9). المحاكي لا يمثّل تلفزيونًا حقيقيًا.
@@ -159,6 +160,7 @@ cd launcher && "$GRADLE" --offline assembleDebug testDebugUnitTest
 - النسخة التي بناها Codex موقّعة بمفتاح debug مختلف، فاضطررنا لحذفها من المحاكي قبل تثبيت بنائنا. مفتاحنا الحالي هو `~/.android/debug.keystore`.
 - لغة المحاكي إنجليزية؛ جعلنا التطبيق عربيًا بـ `adb shell cmd locale set-app-locales com.gathin.tvhome --locales ar`.
 - في Git Bash على ويندوز، `curl` يرسل الأسماء العربية مشوّهة (تظهر ????). هذا من أداة الاختبار لا من التطبيق؛ من المتصفح ومن Python الأسماء سليمة.
+- اسم التطبيق الكبير فوق الشريط كان ينقطع للأسماء العربية («دوم…»): اللانشر يضغط المسافة بين الحروف، وهذا لا يصلح للحروف المتصلة. الحل مسافة عادية للنص العربي (`LammaHome.spaceHeroName`).
 - كتابة ملفات فيها علامات اقتباس مفردة عبر heredoc في Bash تفشل هنا؛ استخدم أداة الكتابة أو سكربت Python في ملف.
 - المحاكي بعد 12 ساعة تشغيل وعدة تعليقات دخل في حالة سيئة: أي ضغطة زر تُسقط التطبيق بخطأ «لا توجد نافذة مركّزة»، حتى واجهة Google. `adb reboot` أصلحه. قبل الشك في الكود، أعد تشغيل المحاكي. (لم نثبت إن كانت الخلفية الثقيلة القديمة هي ما أوصله لتلك الحالة.)
 - بعد إعادة تشغيل المحاكي يضيع `adb forward`، فجسر الموبايل يحتاج إعادة: `adb forward tcp:18765 tcp:8765` ثم `python tools/emulator-relay.py`.

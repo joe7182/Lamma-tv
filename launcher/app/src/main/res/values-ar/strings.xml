@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="last_opened">آخر فتح %1$s</string>
     <string name="lamma_ramadan">بداية رمضان</string>
     <string name="lamma_fitr">عيد الفطر</string>
     <string name="lamma_adha">عيد الأضحى</string>

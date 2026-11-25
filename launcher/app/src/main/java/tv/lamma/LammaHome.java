@@ -79,6 +79,23 @@ public final class LammaHome {
         Lamma.onHomeTick(home);
     }
 
+    /**
+     * The big app name above the dock is set with letters pulled together, which suits Latin type. Arabic
+     * letters join, and with that spacing Android measures the word narrower than it draws it and cuts the
+     * end off with an ellipsis; an Arabic name gets normal spacing instead.
+     */
+    public static void spaceHeroName(TextView name, String label, float latinSpacing) {
+        boolean arabicScript = false;
+        for (int i = 0; i < label.length() && !arabicScript; i++) {
+            Character.UnicodeBlock block = Character.UnicodeBlock.of(label.charAt(i));
+            arabicScript = block == Character.UnicodeBlock.ARABIC
+                    || block == Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_A
+                    || block == Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_B;
+        }
+        float wanted = arabicScript ? 0f : latinSpacing;
+        if (name.getLetterSpacing() != wanted) name.setLetterSpacing(wanted);
+    }
+
     static String greeting(boolean ar, int hour, boolean ramadan, String city) {
         String hello;
         if (ramadan) {

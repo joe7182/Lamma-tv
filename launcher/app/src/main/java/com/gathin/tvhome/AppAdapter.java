@@ -317,6 +317,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             // The owner's own order first; tiles it does not know (new installs) follow by the rule below.
             int saved = Order.compare(savedRanks, a.component.flattenToShortString(), b.component.flattenToShortString());
             if (saved != 0) return saved;
+            // Lamma: its game tiles lead by default, so they sit in the dock; the owner's saved order above wins.
+            int la = tv.lamma.Lamma.tileRank(a.component.getClassName());
+            int lb = tv.lamma.Lamma.tileRank(b.component.getClassName());
+            if (la != lb) return Integer.compare(la, lb);
             int fa = favourites.indexOf(a.pkg), fb = favourites.indexOf(b.pkg);
             if (fa >= 0 || fb >= 0) {
                 if (fa < 0) return 1;

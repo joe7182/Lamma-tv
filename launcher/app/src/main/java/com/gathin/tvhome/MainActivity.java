@@ -1994,6 +1994,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** The shelf's text for this dock app: its name and, on the cinematic shelf, "Last opened" and the dots. */
     private void fillHero(int position, String label) {
+        // Lamma: joined Arabic letters and tightened letter spacing do not mix (the name came out cut short).
+        tv.lamma.LammaHome.spaceHeroName(heroName, label, cinematic ? -0.025f : -0.02f);
         heroName.setText(label);
         if (!cinematic) return;
         updateHeroMeta(position);
