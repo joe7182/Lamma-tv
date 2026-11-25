@@ -36,7 +36,16 @@ public final class LammaSettings {
         }
     }
 
+    /** Never throws: if Lamma's rows cannot be set up, the launcher's settings page still opens. */
     public static void attach(Activity page) {
+        try {
+            attachUnguarded(page);
+        } catch (RuntimeException e) {
+            // The rows stay as the layout left them.
+        }
+    }
+
+    private static void attachUnguarded(Activity page) {
         TextView cityRow = page.findViewById(R.id.lammaCityChoice);
         TextView iftarRow = page.findViewById(R.id.lammaIftarPreview);
         TextView dominoRow = page.findViewById(R.id.lammaDominoOpen);

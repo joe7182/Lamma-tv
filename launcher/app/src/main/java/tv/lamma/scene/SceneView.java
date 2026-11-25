@@ -152,6 +152,20 @@ public final class SceneView extends View {
     /** The windows that flicker, picked out of the scene's lights once: x, y, w, h, phase. */
     private float[] flicker = new float[0];
 
+    /**
+     * Puts the drawn skyline behind Home. False, with nothing changed, if it cannot be made: the caller
+     * then keeps the launcher's own backdrop.
+     */
+    public static boolean attach(Context context, android.view.ViewGroup root) {
+        try {
+            root.addView(new SceneView(context), 0, new android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public SceneView(Context context) {
         super(context);
         Random r = new Random(11);
@@ -488,21 +502,7 @@ public final class SceneView extends View {
                 text.setAlpha(150);
                 c.drawText(scene.caption(arabic), W - 64, H - 34, text);
             }
-            // Lamma's mark: an eight-pointed star in gold beside the name.
-            paint.setColor(0xFFE9B949);
-            paint.setAlpha(235);
-            for (int turn = 0; turn < 2; turn++) {
-                c.save();
-                c.rotate(turn * 45, W - 124, 98);
-                c.drawRect(W - 124 - 11, 98 - 11, W - 124 + 11, 98 + 11, paint);
-                c.restore();
-            }
-            paint.setAlpha(255);
-            text.setTypeface(LammaFont.bold(context));
-            text.setTextSize(40);
-            text.setTextAlign(Paint.Align.RIGHT);
-            text.setAlpha(235);
-            c.drawText(arabic ? "لمّة" : "Lamma", W - 152, 112, text);
+            // Lamma's mark is a view of its own now (LammaMarkView), so it shows over pictures too.
         }
 
         /** A scene may lean its land towards its own colour by day (Petra's rose rock, the Hajar's ochre). */

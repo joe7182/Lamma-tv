@@ -28,6 +28,12 @@ public final class Lamma {
     public static final String COUNTRY_KEY = "lamma_country";
     public static final String CITY_KEY = "lamma_city";
     public static final String SCORES_KEY = "lamma_scores";
+    /** "auto" (the country's usual convention) or a {@link PrayerTimes.Method} name such as JAFARI. */
+    public static final String METHOD_KEY = "lamma_method";
+    /** Minutes added to Fajr, Dhuhr, Asr, Maghrib and Isha, as "0,0,0,2,0", to match the local mosque. */
+    public static final String OFFSETS_KEY = "lamma_offsets";
+    /** -1, 0 or 1: the Hijri day against the Umm al-Qura table (see LammaOccasion). */
+    public static final String HIJRI_KEY = "lamma_hijri_shift";
     /** "auto" (the default), "live" or "still": whether Home's backdrop moves. */
     public static final String BACKDROP_KEY = "lamma_backdrop";
     /** Below this much memory a TV gets the still backdrop unless its owner says otherwise. */
@@ -115,13 +121,49 @@ public final class Lamma {
         return (arabic(context) ? PRAYER_AR : PRAYER_EN)[index];
     }
 
+    /** The owner's calculation method, or the country's usual one. */
+    public static PrayerTimes.Method method(Context context, String country) {
+        try {
+            return PrayerTimes.Method.valueOf(prefs(context).getString(METHOD_KEY, "auto"));
+        } catch (IllegalArgumentException e) {
+            return PrayerTimes.methodFor(country);
+        }
+    }
+
+    /** The five minute adjustments (Fajr, Dhuhr, Asr, Maghrib, Isha); zeros when unset or unreadable. */
+    public static int[] offsets(Context context) {
+        int[] out = new int[5];
+        String[] parts = prefs(context).getString(OFFSETS_KEY, "").split(",");
+        if (parts.length != 5) return out;
+        try {
+            for (int i = 0; i < 5; i++) out[i] = Math.max(-30, Math.min(30, Integer.parseInt(parts[i].trim())));
+        } catch (NumberFormatException e) {
+            return new int[5];
+        }
+        return out;
+    }
+
+    public static int hijriShift(Context context) {
+        return Math.max(-1, Math.min(1, prefs(context).getInt(HIJRI_KEY, 0)));
+    }
+
+    /** A day's times in the chosen city with the owner's method and adjustments, or null. */
+    public static int[] times(Context context, LocalDate date) {
+        Cities.City city = city(context);
+        if (city == null) return null;
+        int[] times = PrayerTimes.minutes(date, city.latitude, city.longitude, zone(city.country),
+                method(context, city.country));
+        if (times == null) return null;
+        int[] offsets = offsets(context);
+        int[] which = {PrayerTimes.FAJR, PrayerTimes.DHUHR, PrayerTimes.ASR, PrayerTimes.MAGHRIB, PrayerTimes.ISHA};
+        for (int i = 0; i < 5; i++) times[which[i]] += offsets[i];
+        return times;
+    }
+
     /** Today's times in the chosen city as local minutes of the day, or null before a country is chosen. */
     public static int[] todayTimes(Context context) {
         Cities.City city = city(context);
-        if (city == null) return null;
-        ZoneId zone = zone(city.country);
-        return PrayerTimes.minutes(LocalDate.now(zone), city.latitude, city.longitude, zone,
-                PrayerTimes.methodFor(city.country));
+        return city == null ? null : times(context, LocalDate.now(zone(city.country)));
     }
 
     /** The next prayer's name and time, {@code {"Maghrib", "17:12"}}, or null before a country is chosen. */
@@ -135,8 +177,7 @@ public final class Lamma {
         int minute;
         if (next < 0) {
             // After Isha the next prayer is tomorrow's Fajr.
-            int[] tomorrow = PrayerTimes.minutes(LocalDate.now(zone).plusDays(1), city.latitude, city.longitude,
-                    zone, PrayerTimes.methodFor(city.country));
+            int[] tomorrow = times(context, LocalDate.now(zone).plusDays(1));
             if (tomorrow == null) return null;
             next = PrayerTimes.FAJR;
             minute = tomorrow[PrayerTimes.FAJR];
@@ -146,9 +187,9 @@ public final class Lamma {
         return new String[]{prayerName(context, next), PrayerTimes.clock(minute)};
     }
 
-    public static boolean ramadan(LocalDate date) {
+    public static boolean ramadan(Context context, LocalDate date) {
         try {
-            return HijrahDate.from(date).get(ChronoField.MONTH_OF_YEAR) == 9;
+            return HijrahDate.from(date.plusDays(hijriShift(context))).get(ChronoField.MONTH_OF_YEAR) == 9;
         } catch (RuntimeException e) {
             return false;
         }
@@ -163,7 +204,8 @@ public final class Lamma {
         if (city == null) return;
         ZoneId zone = zone(city.country);
         LocalDate today = LocalDate.now(zone);
-        if (!ramadan(today)) return;
+        LammaAdhan.onTick(home, today, LocalTime.now(zone).toSecondOfDay() / 60);
+        if (!ramadan(home, today)) return;
         int[] times = todayTimes(home);
         if (times == null) return;
         int now = LocalTime.now(zone).toSecondOfDay() / 60;

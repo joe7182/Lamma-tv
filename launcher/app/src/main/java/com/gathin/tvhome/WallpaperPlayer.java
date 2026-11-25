@@ -96,10 +96,11 @@ final class WallpaperPlayer {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             if (files.isEmpty()) {
                 // Lamma: with no theme picture, Home's backdrop is the living skyline of the family's country.
-                root.removeView(image);
-                root.addView(new tv.lamma.scene.SceneView(context), 0, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                root.setBackground(null);
+                // If the skyline cannot be made, the launcher's own plain backdrop stays.
+                if (tv.lamma.scene.SceneView.attach(context, root)) {
+                    root.removeView(image);
+                    root.setBackground(null);
+                }
             } else {
                 showFirst();
             }

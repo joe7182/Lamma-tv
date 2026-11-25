@@ -48,4 +48,17 @@ public class LammaOccasionTest {
         assertNull(LammaOccasion.season(LocalDate.of(2027, 1, 2)));
         assertNull(LammaOccasion.season(LocalDate.of(2026, 11, 25)));
     }
+
+    @Test public void aShiftMovesHijriDaysButNotNewYear() {
+        LocalDate ramadan = LocalDate.from(HijrahDate.of(1448, 9, 1));
+        // The local month began a day later than the table: the eve is not Ramadan yet, and it is a day away.
+        assertNull(LammaOccasion.season(ramadan, -1));
+        assertEquals("ramadan", LammaOccasion.season(ramadan.plusDays(1), -1));
+        assertEquals(ramadan.plusDays(1), LammaOccasion.next(ramadan, -1).date);
+        // A day earlier than the table.
+        assertEquals("ramadan", LammaOccasion.season(ramadan.minusDays(1), 1));
+        assertEquals(ramadan.minusDays(1), LammaOccasion.next(ramadan.minusDays(2), 1).date);
+        assertEquals("newyear", LammaOccasion.season(LocalDate.of(2026, 12, 31), 1));
+        assertNull(LammaOccasion.season(LocalDate.of(2027, 1, 2), -1));
+    }
 }

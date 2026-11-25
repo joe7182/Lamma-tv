@@ -1,0 +1,7 @@
+{
+  "name": "lamma-tv",
+  "owner": { "name": "joe7182" },
+  "plugins": [
+    { "name": "lamma-tv", "source": "./", "description": "ألعاب قعدة وشاشة عربية نظيفة لتلفزيون Android TV", "version": "0.1.0" }
+  ]
+}

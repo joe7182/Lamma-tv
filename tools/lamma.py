@@ -4,8 +4,10 @@
     python tools/lamma.py find                                    look for TVs on this network (port 5555 open)
     python tools/lamma.py devices
     python tools/lamma.py check   [-s SERIAL]                     read-only: what TV is this, what can it take?
-    python tools/lamma.py install [-s SERIAL] --apk FILE [--country IQ --city basra --backdrop auto|live|still]
-    python tools/lamma.py config  [-s SERIAL] [--country .. --city .. --backdrop ..]   set or just report
+    python tools/lamma.py install [-s SERIAL] --apk FILE [--games FILE] [--country IQ --city basra] [--host IP]
+    python tools/lamma.py config  [-s SERIAL] [--country .. --city ..] [--method JAFARI] [--offsets 0,0,0,2,0]
+                                  [--hijri -1|0|1] [--backdrop auto|live|still] [--host IP]   set, or just report
+    python tools/lamma.py adhan   [-s SERIAL] --file adhan.mp3     copy the owner's own recording of the call to prayer
     python tools/lamma.py home    [-s SERIAL] --set | --restore   make Lamma the Home screen, or put the old one back
     python tools/lamma.py clean   [-s SERIAL]                     read-only: which tested cleanup list fits this TV?
     python tools/lamma.py report  [-s SERIAL]                     read-only: what is on the TV now, and how to undo it
@@ -14,6 +16,14 @@
 `check` prints JSON with the TV's facts and a recommended backdrop: "live" (the moving skyline) for a TV with
 memory to spare, "still" for a small one. `install` never touches the Home setting; `home --set` records the
 current Home first (in ~/.lamma-tv/) so `home --restore` can put it back.
+
+`install` puts the launcher on the TV and, with --games, the games app beside it. With --country and --host it
+also pushes that country's backdrop theme, so the greeting and the picture agree. `config` does the same for a
+TV that already has Lamma. --method is a calculation convention (auto, MWL, UMM_AL_QURA, EGYPT, GULF, KUWAIT,
+QATAR, DUBAI, JORDAN, JAFARI); --offsets adds minutes to Fajr, Dhuhr, Asr, Maghrib and Isha to match the local
+mosque; --hijri moves the Hijri day when the moon was sighted a day off the Umm al-Qura table.
+
+`adhan` copies a recording the owner chose into the launcher's own folder on the TV. Lamma ships none.
 
 `theme` puts a country's three pictures (morning, evening, night) and the three seasonal ones (Ramadan, Eid,
 New Year) into one folder under ~/.lamma-tv/, and with --host hands that folder to CleanYourTV's own
@@ -260,8 +270,31 @@ def gather(tv):
     return facts
 
 
-def configure(tv, country, city, backdrop):
+METHODS = ["auto", "MWL", "UMM_AL_QURA", "EGYPT", "GULF", "KUWAIT", "QATAR", "DUBAI", "JORDAN", "JAFARI"]
+GAMES_PACKAGE = "tv.lamma.games"
+
+
+def push_theme(country, host, out=None):
+    """Builds the country's theme and hands it to CleanYourTV's own theme.sh, which checks every file arrived."""
+    folder = build_theme(country, out)
+    pushed = subprocess.run(["bash", "tools/theme.sh", folder], cwd=os.path.join(ROOT, "cleanup"),
+                            env=dict(os.environ, TV_HOST=host), capture_output=True, text=True,
+                            encoding="utf-8", errors="replace")
+    return {"theme_folder": folder, "pushed": pushed.returncode == 0,
+            "theme_sh": ((pushed.stdout + pushed.stderr).strip().splitlines() or [""])[-1],
+            "undo": "cd cleanup && TV_HOST=%s bash tools/theme.sh --reset" % host}
+
+
+def configure(tv, country, city, backdrop, method=None, offsets=None, hijri=None):
     extras = ""
+    if method:
+        extras += " --es method " + method
+    if offsets:
+        if not re.fullmatch(r"-?\d{1,2}(,-?\d{1,2}){4}", offsets):
+            sys.exit("--offsets takes five whole minutes, Fajr to Isha, like 0,0,0,2,0")
+        extras += " --es offsets " + offsets
+    if hijri is not None:
+        extras += " --es hijri " + str(hijri)
     if country:
         extras += " --es country " + country
     if city:
@@ -301,7 +334,12 @@ def record_path(tv):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["find", "devices", "check", "install", "config", "home", "clean",
-                                            "report", "theme"])
+                                            "report", "theme", "adhan"])
+    parser.add_argument("--games", help="install: the games app's APK, installed beside the launcher")
+    parser.add_argument("--method", choices=METHODS)
+    parser.add_argument("--offsets", help="minutes added to Fajr,Dhuhr,Asr,Maghrib,Isha, like 0,0,0,2,0")
+    parser.add_argument("--hijri", type=int, choices=[-1, 0, 1])
+    parser.add_argument("--file", help="adhan: the recording to copy to the TV")
     parser.add_argument("--host", help="theme: the TV's address, to push the theme with cleanup/tools/theme.sh")
     parser.add_argument("--out", help="theme: where to build the folder (default ~/.lamma-tv/theme-<country>)")
     parser.add_argument("-s", "--serial")
@@ -331,17 +369,12 @@ def main():
     if args.command == "theme":
         if not args.country:
             sys.exit("Pass --country (one of %s)." % ", ".join(COUNTRIES))
-        folder = build_theme(args.country, args.out)
-        report = {"theme_folder": folder, "pictures": sorted(os.listdir(os.path.join(folder, "wallpapers")))}
         if args.host:
-            # CleanYourTV's own script does the pushing; it restarts Home and checks every file arrived.
-            pushed = subprocess.run(["bash", "tools/theme.sh", folder], cwd=os.path.join(ROOT, "cleanup"),
-                                    env=dict(os.environ, TV_HOST=args.host), capture_output=True, text=True,
-                                    encoding="utf-8", errors="replace")
-            report["pushed"] = pushed.returncode == 0
-            report["theme_sh"] = (pushed.stdout + pushed.stderr).strip().splitlines()[-1:] or [""]
-            report["undo"] = "cd cleanup && TV_HOST=%s bash tools/theme.sh --reset" % args.host
+            report = push_theme(args.country, args.host, args.out)
+            report["pictures"] = sorted(os.listdir(os.path.join(report["theme_folder"], "wallpapers")))
         else:
+            folder = build_theme(args.country, args.out)
+            report = {"theme_folder": folder, "pictures": sorted(os.listdir(os.path.join(folder, "wallpapers")))}
             report["next"] = "cd cleanup && TV_HOST=<address> bash tools/theme.sh " + folder
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return
@@ -357,13 +390,38 @@ def main():
         facts = gather(tv)
         if facts["recommendation"]["blockers"]:
             sys.exit("Not installing:\n- " + "\n- ".join(facts["recommendation"]["blockers"]))
-        print(tv.run("install", "-r", args.apk).strip().splitlines()[-1])
+        if args.games and not os.path.isfile(args.games):
+            sys.exit("--games is not a file: " + args.games)
+        print("launcher:", tv.run("install", "-r", args.apk).strip().splitlines()[-1])
+        if args.games:
+            # The games are an app of their own; Home shows their tiles and reads the week's tea maker from it.
+            print("games:", tv.run("install", "-r", args.games).strip().splitlines()[-1])
         # A fresh install has never run, and a stopped app gets no broadcasts; open it once.
         tv.shell("am start -n " + HOME_ACTIVITY, check=False)
         time.sleep(3)
-        print(json.dumps(configure(tv, args.country, args.city, args.backdrop or "auto"), ensure_ascii=False))
+        report = configure(tv, args.country, args.city, args.backdrop or "auto", args.method, args.offsets, args.hijri)
+        if args.country and args.host:
+            report["theme"] = push_theme(args.country, args.host)
+        print(json.dumps(report, ensure_ascii=False))
     elif args.command == "config":
-        print(json.dumps(configure(tv, args.country, args.city, args.backdrop), ensure_ascii=False))
+        report = configure(tv, args.country, args.city, args.backdrop, args.method, args.offsets, args.hijri)
+        if args.country and args.host:
+            report["theme"] = push_theme(args.country, args.host)
+        print(json.dumps(report, ensure_ascii=False))
+    elif args.command == "adhan":
+        if not args.file or not os.path.isfile(args.file):
+            sys.exit("Pass --file with the recording (mp3, ogg, m4a or wav). Lamma ships none: use one you may use.")
+        ext = os.path.splitext(args.file)[1].lower()
+        if ext not in (".mp3", ".ogg", ".m4a", ".wav"):
+            sys.exit("The recording must be mp3, ogg, m4a or wav.")
+        folder = "/sdcard/Android/data/%s/files" % PACKAGE
+        tv.shell("mkdir -p " + folder, check=False)
+        tv.shell("rm -f %s/adhan.mp3 %s/adhan.ogg %s/adhan.m4a %s/adhan.wav" % ((folder,) * 4), check=False)
+        tv.run("push", args.file, folder + "/adhan" + ext)
+        report = configure(tv, None, None, None)
+        # The launcher itself says whether it can see the recording; adb's own output is not proof.
+        report["copied"] = report.get("adhan") == "file"
+        print(json.dumps(report, ensure_ascii=False))
     elif args.command == "clean":
         facts = gather(tv)
         folder = os.path.join(os.path.expanduser("~"), ".lamma-tv")

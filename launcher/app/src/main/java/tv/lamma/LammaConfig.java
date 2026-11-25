@@ -35,12 +35,31 @@ public final class LammaConfig extends BroadcastReceiver {
         if ("auto".equals(backdrop) || "live".equals(backdrop) || "still".equals(backdrop)) {
             edit.putString(Lamma.BACKDROP_KEY, backdrop);
         }
+        String method = intent.getStringExtra("method");
+        if (method != null) {
+            boolean known = "auto".equals(method);
+            for (tv.lamma.core.PrayerTimes.Method m : tv.lamma.core.PrayerTimes.Method.values()) {
+                known |= m.name().equals(method);
+            }
+            if (known) edit.putString(Lamma.METHOD_KEY, method);
+        }
+        String offsets = intent.getStringExtra("offsets");
+        if (offsets != null && offsets.matches("-?\\d{1,2}(,-?\\d{1,2}){4}")) edit.putString(Lamma.OFFSETS_KEY, offsets);
+        String hijri = intent.getStringExtra("hijri");
+        if ("-1".equals(hijri) || "0".equals(hijri) || "1".equals(hijri)) {
+            edit.putInt(Lamma.HIJRI_KEY, Integer.parseInt(hijri));
+        }
         edit.commit();
         Cities.City city = Lamma.city(context);
         setResultData("country=" + Lamma.country(context)
                 + " city=" + (city == null ? "" : city.id)
                 + " backdrop=" + Lamma.backdropChoice(context)
                 + " backdrop_now=" + (Lamma.liveBackdrop(context) ? "live" : "still")
-                + " auto_would_be=" + (Lamma.autoBackdropIsLive(context) ? "live" : "still"));
+                + " auto_would_be=" + (Lamma.autoBackdropIsLive(context) ? "live" : "still")
+                + " method=" + (city == null ? "" : Lamma.method(context, city.country).name())
+                + " offsets=" + java.util.Arrays.toString(Lamma.offsets(context)).replace(" ", "")
+                + " hijri=" + Lamma.hijriShift(context)
+                + " adhan=" + (LammaAdhan.file(context) != null ? "file" : "none")
+                + " today=" + java.util.Arrays.toString(Lamma.todayTimes(context)).replace(" ", ""));
     }
 }

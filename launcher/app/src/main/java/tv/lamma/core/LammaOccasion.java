@@ -6,7 +6,12 @@ import java.time.ZoneId;
 import java.time.chrono.HijrahDate;
 import java.time.temporal.ChronoField;
 
-/** The next occasion the family is waiting for: Ramadan, the two Eids, or New Year's Eve. */
+/**
+ * The next occasion the family is waiting for (Ramadan, the two Eids, New Year's Eve), and the season a day
+ * falls in. Hijri days come from the platform's Umm al-Qura table; where the moon is sighted locally the
+ * month may begin a day earlier or later, so both take a shift in days: +1 when the local month began a
+ * day earlier than the table says, -1 when it began a day later.
+ */
 public final class LammaOccasion {
     public enum Kind { YEAR_END, RAMADAN, FITR, ADHA }
 
@@ -34,14 +39,23 @@ public final class LammaOccasion {
         }
     }
 
+    /** The Hijri date of a day, after the shift. */
+    public static HijrahDate hijri(LocalDate day, int shift) {
+        return HijrahDate.from(day.plusDays(shift));
+    }
+
     public static LammaOccasion next(LocalDate today) {
+        return next(today, 0);
+    }
+
+    public static LammaOccasion next(LocalDate today, int shift) {
         LammaOccasion best = new LammaOccasion(Kind.YEAR_END, LocalDate.of(today.getYear(), 12, 31));
         try {
-            int year = HijrahDate.from(today).get(ChronoField.YEAR);
+            int year = hijri(today, shift).get(ChronoField.YEAR);
             for (int y = year; y <= year + 1; y++) {
-                best = earlier(best, today, Kind.RAMADAN, y, 9, 1);
-                best = earlier(best, today, Kind.FITR, y, 10, 1);
-                best = earlier(best, today, Kind.ADHA, y, 12, 10);
+                best = earlier(best, today, Kind.RAMADAN, y, 9, 1, shift);
+                best = earlier(best, today, Kind.FITR, y, 10, 1, shift);
+                best = earlier(best, today, Kind.ADHA, y, 12, 10, shift);
             }
         } catch (DateTimeException ignored) {
             // The platform's Umm al-Qura table covers a finite range of years.
@@ -49,19 +63,22 @@ public final class LammaOccasion {
         return best;
     }
 
+    public static String season(LocalDate today) {
+        return season(today, 0);
+    }
+
     /**
      * The season the day falls in, for the seasonal backdrop: "ramadan" for the whole month, "eid" for the
      * three days of Fitr and the four of Adha, "newyear" on the last day of the year and the first of the
-     * next, otherwise null. Hijri days come from the platform's Umm al-Qura table, so the true day may be
-     * one earlier or later where the moon is sighted locally.
+     * next, otherwise null.
      */
-    public static String season(LocalDate today) {
+    public static String season(LocalDate today, int shift) {
         if ((today.getMonthValue() == 12 && today.getDayOfMonth() == 31)
                 || (today.getMonthValue() == 1 && today.getDayOfMonth() == 1)) {
             return "newyear";
         }
         try {
-            HijrahDate hijri = HijrahDate.from(today);
+            HijrahDate hijri = hijri(today, shift);
             int month = hijri.get(ChronoField.MONTH_OF_YEAR), day = hijri.get(ChronoField.DAY_OF_MONTH);
             if (month == 9) return "ramadan";
             if (month == 10 && day <= 3) return "eid";
@@ -73,8 +90,8 @@ public final class LammaOccasion {
     }
 
     private static LammaOccasion earlier(LammaOccasion best, LocalDate today, Kind kind,
-                                         int year, int month, int day) {
-        LocalDate candidate = LocalDate.from(HijrahDate.of(year, month, day));
+                                         int year, int month, int day, int shift) {
+        LocalDate candidate = LocalDate.from(HijrahDate.of(year, month, day)).minusDays(shift);
         return !candidate.isBefore(today) && candidate.isBefore(best.date)
                 ? new LammaOccasion(kind, candidate) : best;
     }

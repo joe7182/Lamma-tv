@@ -30,7 +30,7 @@ public final class LammaSeason {
     public static List<File> pick(Context context, List<File> files) {
         try {
             String season = Lamma.prefs(context).getString(TEST_KEY, "");
-            if (season.isEmpty()) season = LammaOccasion.season(LocalDate.now());
+            if (season.isEmpty()) season = LammaOccasion.season(LocalDate.now(), Lamma.hijriShift(context));
             if (season == null) return null;
             for (File file : files) {
                 String name = file.getName();

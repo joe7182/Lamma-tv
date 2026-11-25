@@ -28,7 +28,25 @@ public final class LammaHome {
     private LammaHome() {
     }
 
+    /**
+     * Home calls this with its clock. Whatever goes wrong in Lamma's part, Home itself carries on as the
+     * plain launcher: the greeting and cards are hidden and nothing is thrown.
+     */
     public static void bind(Activity home) {
+        try {
+            bindUnguarded(home);
+        } catch (RuntimeException e) {
+            try {
+                View header = home.findViewById(R.id.lammaAgenda);
+                if (header != null) header.setVisibility(View.GONE);
+            } catch (RuntimeException ignored) {
+                // nothing more to do
+            }
+        }
+    }
+
+    private static void bindUnguarded(Activity home) {
+        mark(home);
         View header = home.findViewById(R.id.lammaAgenda);
         String country = Lamma.country(home);
         ZoneId zone = Lamma.zone(country);
@@ -42,9 +60,9 @@ public final class LammaHome {
         mirror(home, ar);
 
         ((TextView) home.findViewById(R.id.lammaGreeting)).setText(
-                greeting(ar, LocalTime.now(zone).getHour(), Lamma.ramadan(today), city == null ? "" : city.name(ar)));
+                greeting(ar, LocalTime.now(zone).getHour(), Lamma.ramadan(home, today), city == null ? "" : city.name(ar)));
 
-        LammaOccasion next = LammaOccasion.next(today);
+        LammaOccasion next = LammaOccasion.next(today, Lamma.hijriShift(home));
         int days = (int) ChronoUnit.DAYS.between(today, next.date);
         String name;
         switch (next.kind) {
@@ -81,7 +99,25 @@ public final class LammaHome {
      * letters join, and with that spacing Android measures the word narrower than it draws it and cuts the
      * end off with an ellipsis; an Arabic name gets normal spacing instead.
      */
+    /** Lamma's mark in the corner, added once. */
+    private static void mark(Activity home) {
+        ViewGroup content = home.findViewById(android.R.id.content);
+        if (content == null || content.findViewWithTag("lamma_mark") != null) return;
+        LammaMarkView mark = new LammaMarkView(home, Lamma.arabic(home));
+        mark.setTag("lamma_mark");
+        content.addView(mark, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
     public static void spaceHeroName(TextView name, String label, float latinSpacing) {
+        try {
+            spaceHeroNameUnguarded(name, label, latinSpacing);
+        } catch (RuntimeException e) {
+            // The launcher's own spacing stays.
+        }
+    }
+
+    private static void spaceHeroNameUnguarded(TextView name, String label, float latinSpacing) {
         boolean arabicScript = false;
         for (int i = 0; i < label.length() && !arabicScript; i++) {
             Character.UnicodeBlock block = Character.UnicodeBlock.of(label.charAt(i));
