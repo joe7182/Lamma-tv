@@ -1,0 +1,138 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-bold.ttf");
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-medium.ttf");
+      font-weight: 500;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      direction: rtl;
+      font-family: "Plex Arabic", sans-serif;
+      color: #fff;
+      background: radial-gradient(900px 700px at 50% 44%, #1c4a57 0%, rgba(28, 74, 87, 0) 70%),
+        linear-gradient(to bottom, #101a44 0%, #0f3b3a 100%);
+      overflow: hidden;
+    }
+    .h-title {
+      position: absolute;
+      left: 60px;
+      right: 60px;
+      top: 250px;
+      text-align: center;
+      font-size: 104px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .h-gold {
+      color: #e9b949;
+    }
+    .h-inner {
+      display: inline-block;
+    }
+    /* The real home screen, flat, in a plain TV frame. Each picture is a screenshot of Lamma itself. */
+    .h-tv {
+      position: absolute;
+      left: 36px;
+      top: 520px;
+      width: 1008px;
+      height: 567px;
+      border-radius: 26px;
+      background: #05080f;
+      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(233, 185, 73, 0.55);
+      overflow: hidden;
+    }
+    .h-tv img {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      width: 984px;
+      height: 543px;
+      border-radius: 16px;
+      object-fit: cover;
+    }
+    .h-label {
+      position: absolute;
+      left: 60px;
+      right: 60px;
+      top: 1126px;
+      text-align: center;
+      font-size: 58px;
+      font-weight: 700;
+      color: #e9b949;
+    }
+    .h-chips {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      top: 1232px;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+    }
+    .h-chip {
+      padding: 8px 30px 14px;
+      border-radius: 999px;
+      background: rgba(10, 24, 40, 0.8);
+      border: 2px solid rgba(246, 239, 220, 0.5);
+      font-size: 38px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+  </style>
+  <div id="root" data-composition-id="home" data-width="1080" data-height="1920">
+    <div id="h-title" class="clip h-title" data-start="0" data-duration="6.815" data-track-index="1"><span class="h-inner" id="h-titlei">وشاشة <span class="h-gold">بلدك</span></span></div>
+
+    <div id="h-tv" class="clip h-tv" data-start="0" data-duration="6.815" data-track-index="2" data-layout-allow-overflow>
+      <img id="h-s1" src="assets/screens/home-iq.jpg" alt="" />
+      <img id="h-s2" src="assets/screens/home-jo.jpg" alt="" />
+      <img id="h-s3" src="assets/screens/home-ramadan.jpg" alt="" />
+      <img id="h-s4" src="assets/screens/home-eid.jpg" alt="" />
+    </div>
+
+    <!-- Which screen is showing: the labels change with the pictures. -->
+    <div id="h-l1" class="clip h-label" data-start="0" data-duration="6.815" data-track-index="3" data-layout-allow-overlap><span class="h-inner" id="h-l1i">العراق</span></div>
+    <div id="h-l2" class="clip h-label" data-start="0" data-duration="6.815" data-track-index="3" data-layout-allow-overlap><span class="h-inner" id="h-l2i">الأردن</span></div>
+    <div id="h-l3" class="clip h-label" data-start="0" data-duration="6.815" data-track-index="3" data-layout-allow-overlap><span class="h-inner" id="h-l3i">رمضان</span></div>
+    <div id="h-l4" class="clip h-label" data-start="0" data-duration="6.815" data-track-index="3" data-layout-allow-overlap><span class="h-inner" id="h-l4i">العيد</span></div>
+
+    <div id="h-chips" class="clip h-chips" data-start="0" data-duration="6.815" data-track-index="4">
+      <span class="h-chip" id="h-c1">مواقيت الصلاة</span>
+      <span class="h-chip" id="h-c2">خلفية بلدك</span>
+      <span class="h-chip" id="h-c3">رمضان والعيد</span>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#h-titlei", { opacity: 0, y: 60, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: "back.out(1.6)" }, 0);
+    tl.fromTo("#h-tv", { opacity: 0, scale: 0.86, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);
+    // Four screens on the music's beats: Iraq holds for four beats, then one every two beats.
+    const cuts = [0, 2.185, 3.275, 4.365];
+    for (let i = 0; i < 4; i++) {
+      const img = "#h-s" + (i + 1), label = "#h-l" + (i + 1) + "i";
+      if (i === 0) {
+        tl.set(img, { opacity: 1, xPercent: 0 }, 0);
+        tl.set(label, { opacity: 0, y: 16 }, 0);
+        tl.to(label, { opacity: 1, y: 0, duration: 0.25 }, 0.3);
+      } else {
+        tl.set(img, { opacity: 0, xPercent: -100 }, 0);
+        tl.set(label, { opacity: 0, y: 16 }, 0);
+        tl.to(img, { opacity: 1, duration: 0.01 }, cuts[i]);
+        tl.to(img, { xPercent: 0, duration: 0.34, ease: "power3.out" }, cuts[i]);
+        tl.to("#h-l" + i + "i", { opacity: 0, y: -14, duration: 0.14 }, cuts[i] - 0.06);
+        tl.to(label, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out" }, cuts[i] + 0.1);
+      }
+    }
+    tl.fromTo(["#h-c1", "#h-c2", "#h-c3"], { opacity: 0, y: 26, scale: 0.9 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.8)", stagger: 0.16 }, 0.7);
+    // Out before the cut to the tea.
+    tl.to(["#h-titlei", "#h-tv", "#h-chips", "#h-l4i"], { opacity: 0, duration: 0.16 }, 6.6);
+    window.__timelines["home"] = tl;
+  </script>
+</template>

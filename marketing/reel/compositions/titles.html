@@ -1,0 +1,152 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-bold.ttf");
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-medium.ttf");
+      font-weight: 500;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      direction: rtl;
+      font-family: "Plex Arabic", sans-serif;
+      color: #fff;
+    }
+    /* A soft band behind the lines only, so the 3D objects below keep their light. */
+    .t-scrim {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 1010px;
+      height: 420px;
+      background: linear-gradient(to bottom, rgba(8, 14, 38, 0) 0%, rgba(8, 14, 38, 0.6) 38%, rgba(8, 14, 38, 0.6) 66%, rgba(8, 14, 38, 0) 100%);
+    }
+    .t-line {
+      position: absolute;
+      left: 60px;
+      right: 60px;
+      text-align: center;
+    }
+    .t-big {
+      top: 1108px;
+      font-size: 104px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-shadow: 0 6px 30px rgba(0, 0, 0, 0.55);
+    }
+    .t-sub {
+      top: 1238px;
+      font-size: 46px;
+      font-weight: 500;
+      color: #f6efdc;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    }
+    .t-gold {
+      color: #e9b949;
+    }
+    .t-inner {
+      display: inline-block;
+    }
+    /* The game names sit in a chip, so the four game shots read as one set. */
+    .t-chip .t-inner {
+      padding: 6px 54px 14px;
+      border-radius: 999px;
+      background: rgba(10, 24, 40, 0.82);
+      border: 3px solid #e9b949;
+      font-size: 88px;
+    }
+    /* End card */
+    .e-word {
+      top: 900px;
+      font-size: 150px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+    }
+    .e-cta {
+      top: 1108px;
+    }
+    .e-cta .t-inner {
+      padding: 14px 84px 24px;
+      border-radius: 999px;
+      background: #e9b949;
+      color: #1c1404;
+      font-size: 70px;
+      font-weight: 700;
+      box-shadow: 0 14px 44px rgba(233, 185, 73, 0.45);
+    }
+    .e-note {
+      top: 1250px;
+      font-size: 40px;
+      font-weight: 500;
+      color: #f6efdc;
+    }
+  </style>
+  <div id="root" data-composition-id="titles" data-width="1080" data-height="1920">
+    <div id="t-scrim" class="clip t-scrim" data-start="0" data-duration="26.495" data-track-index="0" data-layout-ignore></div>
+    <div id="t-scrim2" class="clip t-scrim" data-start="33.31" data-duration="4.36" data-track-index="0" data-layout-ignore></div>
+
+    <!-- 1 -->
+    <div id="t1" class="clip t-line t-big" data-start="0" data-duration="4.945" data-track-index="1"><span class="t-inner" id="t1i">كل واحد <span class="t-gold">بموبايله؟</span></span></div>
+    <!-- 2 -->
+    <div id="t2" class="clip t-line t-big" data-start="4.945" data-duration="4.37" data-track-index="1"><span class="t-inner" id="t2i"><span class="t-gold">لمّة</span> تجمعكم</span></div>
+    <div id="t2s" class="clip t-line t-sub" data-start="5.5" data-duration="3.815" data-track-index="2"><span class="t-inner" id="t2si">على شاشة وحدة</span></div>
+    <!-- 3 -->
+    <div id="t3" class="clip t-line t-big" data-start="9.315" data-duration="4.35" data-track-index="1"><span class="t-inner" id="t3i">امسح الرمز <span class="t-gold">وادخل</span></span></div>
+    <div id="t3s" class="clip t-line t-sub" data-start="9.9" data-duration="3.765" data-track-index="2"><span class="t-inner" id="t3si">بلا تطبيق · بلا إنترنت</span></div>
+    <!-- 4-7 -->
+    <div id="t4" class="clip t-line t-big t-chip" data-start="13.665" data-duration="3.01" data-track-index="1"><span class="t-inner" id="t4i">دومينو</span></div>
+    <div id="t4s" class="clip t-line t-sub" data-start="14.1" data-duration="2.575" data-track-index="2" style="top: 1254px"><span class="t-inner" id="t4si">أحجارك على موبايلك</span></div>
+    <div id="t5" class="clip t-line t-big t-chip" data-start="16.675" data-duration="3.27" data-track-index="1"><span class="t-inner" id="t5i">محيبس</span></div>
+    <div id="t5s" class="clip t-line t-sub" data-start="17.1" data-duration="2.845" data-track-index="2" style="top: 1254px"><span class="t-inner" id="t5si">بيا إيد المحبس؟</span></div>
+    <div id="t6" class="clip t-line t-big t-chip" data-start="19.945" data-duration="3.28" data-track-index="1"><span class="t-inner" id="t6i">بدون كلام</span></div>
+    <div id="t6s" class="clip t-line t-sub" data-start="20.4" data-duration="2.825" data-track-index="2" style="top: 1254px"><span class="t-inner" id="t6si">مثّل… وخلّهم يخمّنون</span></div>
+    <div id="t7" class="clip t-line t-big t-chip" data-start="23.225" data-duration="3.27" data-track-index="1"><span class="t-inner" id="t7i">كمّل المثل</span></div>
+    <div id="t7s" class="clip t-line t-sub" data-start="23.7" data-duration="2.795" data-track-index="2" style="top: 1254px"><span class="t-inner" id="t7si">منو أحفظكم للأمثال؟</span></div>
+    <!-- 9 -->
+    <div id="t9" class="clip t-line t-big" data-start="33.31" data-duration="4.36" data-track-index="1"><span class="t-inner" id="t9i">والخسران؟</span></div>
+    <div id="t9s" class="clip t-line t-sub" data-start="34.41" data-duration="3.26" data-track-index="2" style="font-size: 64px; top: 1238px"><span class="t-inner t-gold" id="t9si" style="padding: 2px 44px 10px; border-radius: 999px; background: rgba(10, 24, 40, 0.86); border: 3px solid #e9b949">عليه الچاي</span></div>
+    <!-- 10: the mark is the 3D star in the shot; the name and the call to action land when it stops turning -->
+    <div id="e-word" class="clip t-line e-word" data-start="39.85" data-duration="4.15" data-track-index="1"><span class="t-inner" id="e-wordi">لمّة <span class="t-gold" dir="ltr">TV</span></span></div>
+    <div id="e-cta" class="clip t-line e-cta" data-start="40.95" data-duration="3.05" data-track-index="2"><span class="t-inner" id="e-ctai">حمّله الآن</span></div>
+    <div id="e-note" class="clip t-line e-note" data-start="41.5" data-duration="2.5" data-track-index="3"><span class="t-inner" id="e-notei">مجاني · لتلفزيونات Android</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // A line rises into place, holds, and is gone two frames before its cut.
+    function line(id, start, end, big) {
+      tl.fromTo(id, { opacity: 0, y: big ? 60 : 30, scale: big ? 0.92 : 1 },
+        { opacity: 1, y: 0, scale: 1, duration: big ? 0.38 : 0.3, ease: "back.out(1.6)" }, start);
+      tl.to(id, { opacity: 0, y: -18, duration: 0.14, ease: "power2.in" }, end - 0.2);
+    }
+    line("#t1i", 0.0, 4.945, true);
+    line("#t2i", 4.945, 9.315, true);
+    line("#t2si", 5.5, 9.315, false);
+    line("#t3i", 9.315, 13.665, true);
+    line("#t3si", 9.9, 13.665, false);
+    line("#t4i", 13.665, 16.675, true);
+    line("#t4si", 14.1, 16.675, false);
+    line("#t5i", 16.675, 19.945, true);
+    line("#t5si", 17.1, 19.945, false);
+    line("#t6i", 19.945, 23.225, true);
+    line("#t6si", 20.4, 23.225, false);
+    line("#t7i", 23.225, 26.495, true);
+    line("#t7si", 23.7, 26.495, false);
+    line("#t9i", 33.31, 37.67, true);
+    tl.fromTo("#t9si", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.42, ease: "back.out(2.2)" }, 34.41);
+    tl.to("#t9si", { opacity: 0, duration: 0.14 }, 37.47);
+    // The first line is on screen from frame 0: it is the hook and the thumbnail.
+    tl.set("#t1i", { opacity: 1, y: 0, scale: 1 }, 0);
+    // End card: name, then the button with one soft pulse, then the note.
+    tl.fromTo("#e-wordi", { opacity: 0, y: 70, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.5)" }, 39.85);
+    tl.fromTo("#e-ctai", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }, 40.95);
+    tl.to("#e-ctai", { scale: 1.07, duration: 0.27, ease: "sine.inOut", yoyo: true, repeat: 1 }, 42.05);
+    tl.fromTo("#e-notei", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 41.5);
+    window.__timelines["titles"] = tl;
+  </script>
+</template>

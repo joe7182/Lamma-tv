@@ -39,3 +39,11 @@ themes/source/
 
 # staging for CleanYourTV's install script (tools/lamma.py home --set)
 cleanup/launcher/
+
+# reel: generated clips, key-frame originals, renders and tool caches stay local (the compositions are tracked)
+marketing/reel/assets/*.mp4
+marketing/reel/src/
+marketing/reel/renders/
+marketing/reel/snap/
+marketing/reel/.hyperframes/
+marketing/reel/node_modules/

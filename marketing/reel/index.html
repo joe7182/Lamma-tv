@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #101a44;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+      #root > video {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Lamma TV announcement reel, 9:16. Cuts sit on the music's beats (110 bpm, first beat at 0.575 s). -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="44" data-width="1080" data-height="1920">
+      <!-- 1. everyone on their own phone -->
+      <video id="v1" class="clip" src="assets/c1-phones.mp4" muted playsinline
+        data-start="0" data-duration="4.945" data-track-index="1" style="z-index: 1"></video>
+      <!-- 2. the TV brings them together -->
+      <video id="v2" class="clip" src="assets/c2-tv.mp4" muted playsinline
+        data-start="4.945" data-duration="4.37" data-track-index="1" style="z-index: 2"></video>
+      <!-- 3. scan and you are in -->
+      <video id="v3" class="clip" src="assets/c3-qr.mp4" muted playsinline
+        data-start="9.315" data-duration="4.35" data-track-index="1" style="z-index: 3"></video>
+      <!-- 4-7. the games, a bar and a half each -->
+      <video id="v4" class="clip" src="assets/c4-domino.mp4" muted playsinline
+        data-start="13.665" data-duration="3.01" data-media-start="0.6" data-track-index="1" style="z-index: 4"></video>
+      <video id="v5" class="clip" src="assets/c7-mheibes.mp4" muted playsinline
+        data-start="16.675" data-duration="3.27" data-playback-rate="1.5" data-track-index="1" style="z-index: 5"></video>
+      <video id="v6" class="clip" src="assets/c5-charades.mp4" muted playsinline
+        data-start="19.945" data-duration="3.28" data-media-start="0.5" data-track-index="1" style="z-index: 6"></video>
+      <video id="v7" class="clip" src="assets/c8-proverbs.mp4" muted playsinline
+        data-start="23.225" data-duration="3.27" data-playback-rate="1.5" data-track-index="1" style="z-index: 7"></video>
+      <!-- 8. the real home screen -->
+      <div id="home" data-composition-id="home" data-composition-src="compositions/home.html"
+        data-start="26.495" data-duration="6.815" data-track-index="2" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 8"></div>
+      <!-- 9. the loser makes the tea -->
+      <video id="v9" class="clip" src="assets/c6-tea.mp4" muted playsinline
+        data-start="33.31" data-duration="4.36" data-track-index="1" style="z-index: 9"></video>
+      <!-- 10. the mark and the call to action -->
+      <video id="v10" class="clip" src="assets/c9-end.mp4" muted playsinline
+        data-start="37.67" data-duration="6.33" data-playback-rate="0.8" data-track-index="1" style="z-index: 10"></video>
+
+      <!-- every line of text over the 3D shots -->
+      <div id="titles" data-composition-id="titles" data-composition-src="compositions/titles.html"
+        data-start="0" data-duration="44" data-track-index="3" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 20"></div>
+
+      <audio id="music" class="clip" src="assets/music.mp3" data-start="0" data-duration="44"
+        data-track-index="4" data-volume="0.9" data-fade-out="0.9"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
