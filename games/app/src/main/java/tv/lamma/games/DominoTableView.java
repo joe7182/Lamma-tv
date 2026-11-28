@@ -174,7 +174,7 @@ final class DominoTableView extends View {
         if (tv.lamma.core.NationalDay.uae(today, zone)) {
             // Eid Al Etihad on a UAE TV: a gold greeting with the flag at the end of the line.
             int n = tv.lamma.core.NationalDay.number(today.getYear());
-            String line = t("عيد الاتحاد الـ" + n + " سعيد يا أهل الإمارات", "Happy " + n + "th Eid Al Etihad, UAE");
+            String line = t("كل عام والإمارات بخير", "Happy " + n + "th Eid Al Etihad, UAE");
             text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
             text.setColor(GOLD);
             float tw = text.measureText(line), fh = 30 * s, fw = fh * 2, gap = 18 * s;

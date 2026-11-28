@@ -155,10 +155,13 @@ public final class LammaHome {
         return ar ? hello + " يا أهل " + city : hello + ", " + city;
     }
 
-    /** "عيد الاتحاد الـ55 سعيد يا أهل دبي": the UAE National Day greeting, in place of the time-of-day one. */
+    /**
+     * "كل عام والإمارات بخير يا أهل دبي": the UAE National Day greeting, in place of the time-of-day one. The
+     * Arabic is the greeting people say on the day; which Eid Al Etihad it is stays on the occasion card below.
+     */
     static String nationalDayGreeting(boolean ar, int number, String city) {
-        String hello = ar ? "عيد الاتحاد " + nth(true, number) + " سعيد" : "Happy " + nth(false, number) + " Eid Al Etihad";
-        if (city.isEmpty()) return ar ? hello + " يا أهل الإمارات" : hello;
+        String hello = ar ? "كل عام والإمارات بخير" : "Happy " + nth(false, number) + " Eid Al Etihad";
+        if (city.isEmpty()) return hello;
         return ar ? hello + " يا أهل " + city : hello + ", " + city;
     }
 
