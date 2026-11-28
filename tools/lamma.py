@@ -10,6 +10,7 @@
     python tools/lamma.py adhan   [-s SERIAL] --file adhan.mp3     copy the owner's own recording of the call to prayer
     python tools/lamma.py home    [-s SERIAL] --set --host IP [--apk FILE] [--stock PKG|none]   make Lamma the Home screen
     python tools/lamma.py home    [-s SERIAL] --restore           put the TV's own Home screen back
+    python tools/lamma.py undo    [-s SERIAL]                     the whole way back: Home, both apps, then compare
     python tools/lamma.py clean   [-s SERIAL]                     read-only: which tested cleanup list fits this TV?
     python tools/lamma.py report  [-s SERIAL]                     read-only: what is on the TV now, and how to undo it
     python tools/lamma.py theme   [--host IP[:PORT]]              build the backdrop theme (all countries), and push it
@@ -20,6 +21,15 @@ set-up-wizard cases, starts the new launcher before it disables the old one, and
 end up where it should. Lamma only records what Home was and which stock launcher the script disabled (in
 ~/.lamma-tv/), so `home --restore` can enable it again and give it Home back, with the same two commands
 the script's own rollback uses.
+
+Safety. `check` gives a verdict, and `install` and `home --set` refuse a TV that would be worse off with Lamma:
+under 700 MB of memory, a single core, under 150 MB of storage free, under 100 MB of memory free at that moment,
+older than Android 8, or not a TV. A refusal changes nothing, and there is no flag to install anyway. Before the
+first change the TV's apps, disabled apps and Home screen are saved under ~/.lamma-tv/. After `install` the
+apps are opened and judged (each is there, opens, did not crash; Home opens cold in under five seconds; memory
+is left); anything less, or anything that stops the install half way, takes it all off again and compares the
+TV with what was saved. After `home --set` the Home button must really open Lamma, or the TV's own Home is
+given back at once. `undo` does the whole way back by hand and says whether the TV is as it was.
 
 `check` prints JSON with the TV's facts and a recommended backdrop: "live" (the moving skyline) for a TV with
 memory to spare, "still" for a small one. `install` never touches the Home setting; `home --set` records the
@@ -64,6 +74,15 @@ MIN_SDK = 26
 LIVE_MIN_MB = 1600
 # Above this a TV has clear room for the moving backdrop; between the two it works but is worth watching.
 COMFORT_MB = 2500
+# A TV below any of these is refused: Lamma would make a struggling TV worse, and nobody should find that out
+# on their own living-room set. The smallest real TV Lamma has run well on had 917 MB and four cores.
+MIN_RAM_MB = 700
+MIN_CORES = 2
+MIN_FREE_MB = 150
+MIN_AVAILABLE_MB = 100
+# After an install, Home must open cold within this long (the median of three), and leave this much memory.
+SLOW_START_MS = 5000
+MIN_AVAILABLE_AFTER_MB = 60
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXAMPLES = os.path.join(ROOT, "cleanup", "examples")
 # The TV's own time zone says where the family lives; the capital is the first guess for the city.
@@ -170,6 +189,18 @@ def recommend(facts):
         blockers.append("This device does not report itself as Android TV or Google TV (no leanback feature).")
     if (facts.get("sdk") or 0) < MIN_SDK:
         blockers.append("Android %s is older than Android 8.0, the oldest Lamma supports." % facts.get("android"))
+    cores, free, available = facts.get("cpu_cores") or 0, facts.get("data_free_mb"), facts.get("ram_available_mb")
+    if 0 < ram < MIN_RAM_MB:
+        blockers.append("Only %d MB of memory; Lamma needs %d MB or more. This TV would get slower, not better."
+                        % (ram, MIN_RAM_MB))
+    if 0 < cores < MIN_CORES:
+        blockers.append("Only %d processor core; Lamma needs %d or more to move smoothly." % (cores, MIN_CORES))
+    if free is not None and free < MIN_FREE_MB:
+        blockers.append("Only %d MB of storage free; Lamma needs %d MB free. Remove an app or two and check again."
+                        % (free, MIN_FREE_MB))
+    if available is not None and available < MIN_AVAILABLE_MB:
+        blockers.append("Only %d MB of memory is free right now (%d MB needed). Restart the TV, close what is "
+                        "running, and check again." % (available, MIN_AVAILABLE_MB))
     if facts.get("fire_tv"):
         notes.append("Fire TV: Lamma can be installed and opened as an app, but Amazon does not let another app "
                      "become the Home screen.")
@@ -184,10 +215,10 @@ def recommend(facts):
     else:
         backdrop = "live"
         notes.append("%d MB of memory: comfortable for the moving backdrop." % ram)
-    if (facts.get("data_free_mb") or 10 ** 6) < 200:
-        notes.append("Only %d MB of storage free; the TV itself will be slow until some is cleared." %
-                     facts["data_free_mb"])
-    return {"backdrop": backdrop, "blockers": blockers, "notes": notes}
+    if free is not None and MIN_FREE_MB <= free < 300:
+        notes.append("Only %d MB of storage free; the TV itself will be slow until some is cleared." % free)
+    return {"backdrop": backdrop, "blockers": blockers, "notes": notes,
+            "verdict": "refused" if blockers else "ok"}
 
 
 def words(text):
@@ -397,10 +428,196 @@ def record_path(tv):
     return os.path.join(folder, re.sub(r"[^A-Za-z0-9_.-]", "_", "home-%s-%s" % (model, serial)) + ".json")
 
 
+HOME_QUERY = "cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN"
+OURS = ("package:" + PACKAGE, "package:" + GAMES_PACKAGE)
+
+
+def home_now(tv):
+    lines = tv.shell(HOME_QUERY, check=False).splitlines()
+    return lines[-1].strip() if lines else ""
+
+
+def snapshot_path(tv):
+    return record_path(tv).replace("home-", "before-", 1)
+
+
+def snapshot(tv):
+    """What `undo` compares the TV against afterwards: its apps, which are disabled, and its Home screen."""
+    def listing(flags):
+        return sorted(line.strip() for line in tv.shell("pm list packages " + flags, check=False).splitlines()
+                      if line.startswith("package:"))
+    return {"packages": listing(""), "disabled": listing("-d"), "home": home_now(tv)}
+
+
+def save_snapshot(tv):
+    """Saves the TV as it is, once: only while nothing of Lamma's is on it, so a second run cannot overwrite
+    the real "before" with a state that already has Lamma in it."""
+    path = snapshot_path(tv)
+    now = snapshot(tv)
+    if [p for p in now["packages"] if p in OURS] or now["home"].startswith(PACKAGE):
+        return path if os.path.exists(path) else None
+    now["saved_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(now, f)
+    return path
+
+
+def differences(before, after):
+    """What is not as it was, ignoring Lamma's own two apps. Empty when the TV is back as it was."""
+    out = {}
+    for key in ("packages", "disabled"):
+        was, now = set(before.get(key, [])) - set(OURS), set(after.get(key, [])) - set(OURS)
+        if was - now:
+            out[key + "_missing"] = sorted(was - now)
+        if now - was:
+            out[key + "_added"] = sorted(now - was)
+    if before.get("home") and before["home"] != after.get("home"):
+        out["home"] = {"was": before["home"], "now": after.get("home", "")}
+    return out
+
+
+def judge(measured):
+    """The reasons an install is not good enough to leave on a TV; empty when it is."""
+    problems = []
+    for name in measured.get("missing", []):
+        problems.append("%s is not on the TV after the install." % name)
+    for name in measured.get("did_not_open", []):
+        problems.append("%s did not open." % name)
+    for name in measured.get("crashed", []):
+        problems.append("%s crashed." % name)
+    starts = sorted(measured.get("home_start_ms") or [])
+    if starts and starts[len(starts) // 2] > SLOW_START_MS:
+        problems.append("Home takes %.1f seconds to open; the limit is %.0f. This TV is too slow for Lamma."
+                        % (starts[len(starts) // 2] / 1000.0, SLOW_START_MS / 1000.0))
+    left = measured.get("ram_available_mb")
+    if left is not None and left < MIN_AVAILABLE_AFTER_MB:
+        problems.append("Only %d MB of memory left with Lamma open (%d MB needed)." % (left, MIN_AVAILABLE_AFTER_MB))
+    if measured.get("home_expected") and not (measured.get("home_button_opens") or "").startswith(PACKAGE):
+        problems.append("The Home button does not open Lamma (it opens %s)."
+                        % (measured.get("home_button_opens") or "nothing"))
+    return problems
+
+
+def tv_clock(tv):
+    """The TV's own time, in the form `logcat -T` takes, to read only what happens from now on."""
+    return tv.shell("date '+%m-%d %H:%M:%S.000'", check=False).strip()
+
+
+def measure(tv, since, games=False, as_home=False):
+    """Opens what was installed and reads how it went. Changes nothing but which app is in front."""
+    packages = tv.shell("pm list packages", check=False).split()
+    wanted = [PACKAGE] + ([GAMES_PACKAGE] if games else [])
+    out = {"missing": [p for p in wanted if "package:" + p not in packages], "did_not_open": [],
+           "home_start_ms": [], "home_expected": as_home}
+    if PACKAGE not in out["missing"]:
+        for _ in range(3):
+            # -S stops the app and starts it in one step, so each start is a cold one.
+            started = tv.shell("am start -S -W -n " + HOME_ACTIVITY, check=False)
+            took = re.search(r"TotalTime: (\d+)", started)
+            if "Status: ok" not in started or not took:
+                out["did_not_open"].append(PACKAGE)
+                break
+            # Once Lamma is the Home screen the system brings it straight back and reports no time at all;
+            # its speed was judged at install, so a nought is left out rather than read as "instant".
+            if int(took.group(1)) > 0:
+                out["home_start_ms"].append(int(took.group(1)))
+            time.sleep(3)
+    if games and GAMES_PACKAGE not in out["missing"]:
+        started = tv.shell("am start -S -W -n %s/%s.Domino" % (GAMES_PACKAGE, GAMES_PACKAGE), check=False)
+        if "Status: ok" not in started:
+            out["did_not_open"].append(GAMES_PACKAGE)
+        time.sleep(3)
+        tv.shell("am force-stop " + GAMES_PACKAGE, check=False)
+    if as_home:
+        tv.shell("input keyevent HOME", check=False)
+        time.sleep(3)
+        focus = re.search(r"u0 ([\w.]+)/", tv.shell("dumpsys window | grep -m1 mCurrentFocus", check=False))
+        resolved = home_now(tv)
+        # Both must say Lamma: what Android would open for Home, and what is in front after pressing it.
+        in_front = focus.group(1) if focus else ""
+        out["home_button_opens"] = resolved if in_front == PACKAGE else (in_front or "nothing")
+        if not resolved.startswith(PACKAGE):
+            out["home_button_opens"] = resolved
+    crashes = tv.shell("logcat -b crash -d -T '%s'" % since, check=False) if since else ""
+    out["crashed"] = [p for p in wanted if re.search(r"Process: %s\b" % re.escape(p), crashes)]
+    available = re.search(r"MemAvailable:\s+(\d+)", tv.shell("cat /proc/meminfo", check=False))
+    out["ram_available_mb"] = int(available.group(1)) // 1024 if available else None
+    out["problems"] = judge(out)
+    return out
+
+
+def restore_home(tv):
+    """Gives Home back to the screen the TV had before Lamma. Returns None when there is nothing recorded."""
+    path = record_path(tv)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        record = json.load(f)
+    stock = record.get("stock_disabled")
+    before = record.get("home_before", "")
+    said = []
+    if stock:
+        # The same two commands as the rollback in CleanYourTV's build-and-install.sh.
+        said.append(tv.shell("pm enable --user 0 " + stock, check=False).strip())
+        said.append(tv.shell("cmd package set-home-activity --user 0 $(cmd package resolve-activity --brief "
+                             "-a android.intent.action.MAIN -c android.intent.category.HOME %s | tail -n 1)"
+                             % stock, check=False).strip())
+    elif before and "/" in before:
+        said.append(tv.shell("cmd package set-home-activity --user 0 " + before, check=False).strip())
+    tv.shell("sync", check=False)
+    now = home_now(tv)
+    back = bool(stock and now.startswith(stock)) or (not stock and now == before)
+    return {"restored": back, "home_now": now, "expected": stock or before, "tv_said": said}
+
+
+def undo(tv):
+    """Puts the TV back as it was before Lamma: its own Home screen first, then both apps off, then a comparison
+    with what was saved before the install. Safe to run twice."""
+    report = {"home": None, "removed": [], "differences": None}
+    record = {}
+    if os.path.exists(record_path(tv)):
+        with open(record_path(tv), encoding="utf-8") as f:
+            record = json.load(f)
+    disabled = tv.shell("pm list packages -d", check=False).split()
+    stock_is_off = bool(record.get("stock_disabled")) and ("package:" + record["stock_disabled"]) in disabled
+    if home_now(tv).startswith(PACKAGE) or stock_is_off:
+        # Home first: removing Lamma while the TV's own Home is still disabled would leave no Home at all.
+        report["home"] = restore_home(tv)
+        if not report["home"] or not report["home"]["restored"]:
+            report["returned"] = False
+            report["stopped"] = ("The TV's own Home screen did not come back, so Lamma was left in place: a TV "
+                                 "with Lamma as Home is better than a TV with no Home. On the TV, open Settings > "
+                                 "Apps > See all apps > Show system apps, pick the Home app and choose Enable.")
+            return report
+    packages = tv.shell("pm list packages", check=False).split()
+    for package in (GAMES_PACKAGE, PACKAGE):
+        if "package:" + package in packages:
+            said = tv.run("uninstall", package, check=False).strip()
+            report["removed"].append({"app": package, "tv_said": said.splitlines()[-1] if said else ""})
+    after = snapshot(tv)
+    left = [p for p in after["packages"] if p in OURS]
+    path = snapshot_path(tv)
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            report["differences"] = differences(json.load(f), after)
+        report["compared_with"] = path
+    else:
+        report["note"] = "No saved state from before Lamma for this TV, so there is nothing to compare with."
+    report["returned"] = not left and not report["differences"]
+    return report
+
+
+class Failed(Exception):
+    """An install step that did not go well enough to leave on the TV."""
+    def __init__(self, problems):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["find", "devices", "check", "install", "config", "home", "clean",
-                                            "report", "theme", "adhan"])
+                                            "report", "theme", "adhan", "undo"])
     parser.add_argument("--games", help="install: the games app's APK, installed beside the launcher")
     parser.add_argument("--language", choices=["ar", "en", "system"],
                         help="install/config: Home's language; install uses Arabic unless told otherwise")
@@ -453,24 +670,62 @@ def main():
     elif args.command == "install":
         if not args.apk or not os.path.isfile(args.apk):
             sys.exit("Pass --apk with the Lamma APK file.")
-        facts = gather(tv)
-        if facts["recommendation"]["blockers"]:
-            sys.exit("Not installing:\n- " + "\n- ".join(facts["recommendation"]["blockers"]))
         if args.games and not os.path.isfile(args.games):
             sys.exit("--games is not a file: " + args.games)
-        print("launcher:", tv.run("install", "-r", args.apk).strip().splitlines()[-1])
-        if args.games:
-            # The games are an app of their own; Home shows their tiles and reads the week's tea maker from it.
-            print("games:", tv.run("install", "-r", args.games).strip().splitlines()[-1])
-        # A fresh install has never run, and a stopped app gets no broadcasts; open it once.
-        tv.shell("am start -n " + HOME_ACTIVITY, check=False)
-        time.sleep(3)
-        report = configure(tv, args.country, args.city, args.backdrop or "auto", args.method, args.offsets, args.hijri)
-        # A new TV is usually set to English, and Lamma is an Arabic home screen first.
-        report["language"] = set_language(tv, args.language or "ar")
-        if args.host:
-            report["theme"] = push_theme(args.host)
+        facts = gather(tv)
+        if facts["recommendation"]["blockers"]:
+            # Nothing has been touched yet. There is no flag to install anyway: these are the TVs Lamma would hurt.
+            print(json.dumps({"installed": False, "refused": facts["recommendation"]["blockers"],
+                              "tv_changed": False}, ensure_ascii=False, indent=2))
+            sys.exit(2)
+        saved = save_snapshot(tv)
+        since = tv_clock(tv)
+
+        def steps():
+            for name, apk in (("launcher", args.apk), ("games", args.games)):
+                if not apk:
+                    continue
+                # The games are an app of their own; Home shows their tiles and reads the week's tea maker from it.
+                said = (tv.run("install", "-r", apk, check=False).strip().splitlines() or [""])[-1]
+                print(name + ":", said)
+                if "Success" not in said:
+                    raise Failed(["The TV refused the %s app: %s" % (name, said or "no answer")])
+            # A fresh install has never run, and a stopped app gets no broadcasts; open it once.
+            tv.shell("am start -n " + HOME_ACTIVITY, check=False)
+            time.sleep(3)
+            report = configure(tv, args.country, args.city, args.backdrop or "auto", args.method, args.offsets,
+                               args.hijri)
+            # A new TV is usually set to English, and Lamma is an Arabic home screen first.
+            report["language"] = set_language(tv, args.language or "ar")
+            if args.host:
+                report["theme"] = push_theme(args.host)
+                if not report["theme"]["pushed"]:
+                    raise Failed(["The backdrops did not reach the TV: " + report["theme"]["theme_sh"]])
+            report["check"] = measure(tv, since, games=bool(args.games))
+            if report["check"]["problems"]:
+                raise Failed(report["check"]["problems"])
+            return report
+
+        # Whatever stops the steps above - a refusal, a helper that gives up, a lost connection, Ctrl-C - the TV
+        # is not left half done: what was installed comes off again, and the TV is compared with before.
+        try:
+            report = steps()
+        except BaseException as stop:
+            why = stop.problems if isinstance(stop, Failed) else [
+                "Stopped by you." if isinstance(stop, KeyboardInterrupt) else
+                str(stop.code if isinstance(stop, SystemExit) else stop) or type(stop).__name__]
+            back = undo(tv)
+            print(json.dumps({"installed": False, "problems": why, "undone": back,
+                              "tv_as_before": back.get("returned")}, ensure_ascii=False, indent=2))
+            sys.exit(3)
+        report.update({"installed": True, "state_before": saved,
+                       "undo": "python tools/lamma.py undo -s <the TV>"})
         print(json.dumps(report, ensure_ascii=False))
+    elif args.command == "undo":
+        report = undo(tv)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if not report.get("returned"):
+            sys.exit(1)
     elif args.command == "config":
         report = configure(tv, args.country, args.city, args.backdrop, args.method, args.offsets, args.hijri)
         if args.language:
@@ -557,7 +812,14 @@ def main():
                 sys.exit("home --set needs --host <TV address>: CleanYourTV's install script does the switch.")
             if not os.path.isfile(apk):
                 sys.exit("No launcher APK at %s; pass --apk or run tools/release.sh." % apk)
-            current = gather(tv)["home_now"]
+            facts = gather(tv)
+            if facts["recommendation"]["blockers"]:
+                print(json.dumps({"switched": False, "refused": facts["recommendation"]["blockers"],
+                                  "tv_changed": False}, ensure_ascii=False, indent=2))
+                sys.exit(2)
+            save_snapshot(tv)
+            since = tv_clock(tv)
+            current = facts["home_now"]
             record = {}
             if os.path.exists(path):
                 with open(path, encoding="utf-8") as f:
@@ -580,31 +842,24 @@ def main():
                 # on a virtual TV), so ask for the write and give it time before reporting.
                 tv.shell("sync", check=False)
                 time.sleep(15)
-            print(json.dumps({"switched": ok, "home_before": record.get("home_before"),
-                              "stock_disabled": record.get("stock_disabled"), "record": path,
+            check = measure(tv, since, as_home=True) if ok else {"problems": ["CleanYourTV's script stopped."]}
+            if check["problems"]:
+                # Lamma does not hold Home properly, so the TV gets its own Home screen back, now.
+                back = restore_home(tv)
+                print(json.dumps({"switched": False, "problems": check["problems"], "home_given_back": back,
+                                  "home_now": home_now(tv), "record": path}, ensure_ascii=False, indent=2))
+                sys.exit(3)
+            print(json.dumps({"switched": True, "home_before": record.get("home_before"),
+                              "stock_disabled": record.get("stock_disabled"), "record": path, "check": check,
                               "note": "Do not restart or unplug the TV for half a minute after this.",
-                              "home_now": gather(tv)["home_now"]}, ensure_ascii=False))
-            if not ok:
-                sys.exit(1)
+                              "undo": "python tools/lamma.py home --restore, or `undo` to remove Lamma as well",
+                              "home_now": home_now(tv)}, ensure_ascii=False))
         else:
-            if not os.path.exists(path):
+            back = restore_home(tv)
+            if back is None:
                 sys.exit("No record of the Home screen from before Lamma for this TV (" + path + ").")
-            with open(path, encoding="utf-8") as f:
-                record = json.load(f)
-            stock = record.get("stock_disabled")
-            before = record.get("home_before", "")
-            if stock:
-                # The same two commands as the rollback in CleanYourTV's build-and-install.sh.
-                print(tv.shell("pm enable --user 0 " + stock, check=False).strip())
-                print(tv.shell("cmd package set-home-activity --user 0 $(cmd package resolve-activity --brief "
-                               "-a android.intent.action.MAIN -c android.intent.category.HOME %s | tail -n 1)"
-                               % stock, check=False).strip())
-            elif before and "/" in before:
-                print(tv.shell("cmd package set-home-activity --user 0 " + before, check=False).strip())
-            now = gather(tv)["home_now"]
-            back = bool(stock and now.startswith(stock)) or (not stock and now == before)
-            print(json.dumps({"restored": back, "home_now": now, "expected": stock or before}, ensure_ascii=False))
-            if not back:
+            print(json.dumps(back, ensure_ascii=False))
+            if not back["restored"]:
                 sys.exit(1)
 
 

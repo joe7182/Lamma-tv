@@ -45,7 +45,7 @@ class Recommend(unittest.TestCase):
         self.assertFalse(tool.recommend(tv())["blockers"])
 
     def test_fire_tv_and_full_storage_are_noted(self):
-        notes = " ".join(tool.recommend(tv(fire_tv=True, data_free_mb=90))["notes"])
+        notes = " ".join(tool.recommend(tv(fire_tv=True, data_free_mb=200))["notes"])
         self.assertIn("Fire TV", notes)
         self.assertIn("storage", notes)
 
@@ -125,6 +125,88 @@ class ThemeTest(unittest.TestCase):
         self.assertEqual(expected - {"ramadan.jpg", "eid.jpg", "newyear.jpg"}, listed)
 
 
+class Refusing(unittest.TestCase):
+    """A TV Lamma would make worse is refused before anything is installed."""
+
+    def refused(self, **over):
+        facts = dict(cpu_cores=4, ram_available_mb=400)
+        facts.update(over)
+        return " ".join(tool.recommend(tv(**facts))["blockers"])
+
+    def test_a_healthy_tv_is_not_refused(self):
+        advice = tool.recommend(tv(cpu_cores=4, ram_available_mb=400))
+        self.assertEqual([], advice["blockers"])
+        self.assertEqual("ok", advice["verdict"])
+
+    def test_the_real_tcl_that_ran_lamma_well_is_not_refused(self):
+        # TCL C06: 917 MB, low-memory flag, four cores, 754 MB of storage and 356 MB of memory free.
+        self.assertEqual("", self.refused(ram_mb=917, low_ram_flag=True, data_free_mb=754, ram_available_mb=356))
+
+    def test_too_little_memory_is_refused(self):
+        self.assertIn("memory", self.refused(ram_mb=480))
+        self.assertEqual("refused", tool.recommend(tv(ram_mb=480))["verdict"])
+
+    def test_one_core_is_refused(self):
+        self.assertIn("core", self.refused(cpu_cores=1))
+
+    def test_a_full_tv_is_refused(self):
+        self.assertIn("storage", self.refused(data_free_mb=90))
+
+    def test_a_tv_out_of_memory_right_now_is_refused_and_told_to_restart(self):
+        self.assertIn("Restart the TV", self.refused(ram_available_mb=60))
+
+    def test_a_number_the_tv_did_not_give_refuses_nothing(self):
+        self.assertEqual([], tool.recommend(tv(ram_mb=2000, cpu_cores=0, data_free_mb=None,
+                                               ram_available_mb=None))["blockers"])
+
+
+class Judging(unittest.TestCase):
+    """After an install: is what is on the TV good enough to leave there?"""
+
+    def test_what_the_tcl_measured_passes(self):
+        self.assertEqual([], tool.judge({"home_start_ms": [964, 980, 946], "ram_available_mb": 319}))
+
+    def test_a_slow_home_fails_on_the_median_not_one_slow_start(self):
+        self.assertEqual([], tool.judge({"home_start_ms": [9000, 900, 950]}))
+        self.assertIn("too slow", " ".join(tool.judge({"home_start_ms": [6100, 5900, 7000]})))
+
+    def test_a_crash_a_missing_app_or_one_that_will_not_open_fails(self):
+        self.assertTrue(tool.judge({"crashed": [tool.PACKAGE]}))
+        self.assertTrue(tool.judge({"missing": [tool.GAMES_PACKAGE]}))
+        self.assertTrue(tool.judge({"did_not_open": [tool.PACKAGE]}))
+
+    def test_no_memory_left_fails(self):
+        self.assertTrue(tool.judge({"home_start_ms": [900], "ram_available_mb": 30}))
+
+    def test_home_must_really_be_lamma_when_it_was_meant_to_be(self):
+        self.assertEqual([], tool.judge({"home_expected": True, "home_button_opens": tool.HOME_ACTIVITY}))
+        self.assertTrue(tool.judge({"home_expected": True, "home_button_opens": "com.google.android.tvlauncher"}))
+        self.assertTrue(tool.judge({"home_expected": True}))
+
+
+class Comparing(unittest.TestCase):
+    """`undo` says the TV is as it was only when it is."""
+
+    BEFORE = {"packages": ["package:a", "package:b"], "disabled": ["package:b"], "home": "a/.Main"}
+
+    def test_the_same_tv_has_no_differences(self):
+        self.assertEqual({}, tool.differences(self.BEFORE, dict(self.BEFORE)))
+
+    def test_lammas_own_apps_are_not_a_difference(self):
+        after = dict(self.BEFORE, packages=self.BEFORE["packages"] + ["package:" + tool.PACKAGE])
+        self.assertEqual({}, tool.differences(self.BEFORE, after))
+
+    def test_a_home_screen_left_disabled_is_found(self):
+        after = dict(self.BEFORE, disabled=["package:a", "package:b"], home="")
+        found = tool.differences(self.BEFORE, after)
+        self.assertEqual(["package:a"], found["disabled_added"])
+        self.assertEqual("a/.Main", found["home"]["was"])
+
+    def test_an_app_that_went_missing_is_found(self):
+        self.assertEqual(["package:b"], tool.differences(self.BEFORE, dict(self.BEFORE, packages=["package:a"]))
+                         ["packages_missing"])
+
+
 class Wiring(unittest.TestCase):
     def test_every_helper_main_calls_exists(self):
         # `home --set` once called a helper that an edit elsewhere had deleted, and nothing noticed until a
@@ -134,6 +216,8 @@ class Wiring(unittest.TestCase):
         tree = ast.parse(source)
         defined = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
         main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
+        # Helpers main() defines for itself count too.
+        defined |= {n.name for n in ast.walk(main) if isinstance(n, ast.FunctionDef)}
         called = {n.func.id for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
         ours = {name for name in called if name[0].islower() and not hasattr(__builtins__, name)
                 and name not in dir(__import__("builtins"))}
