@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #0b1233;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+      #root > video {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Lamma TV "how to" reel, 9:16, 47.5 s. The cuts follow Yousif's recorded voice-over, phrase by phrase. No music, at his request.
+         A stage (a TV on a shelf, a headline above, a prop below) with the games' 3D shots cut in over it. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="47.5" data-width="1080" data-height="1920">
+      <div id="film" data-composition-id="film" data-composition-src="compositions/film.html"
+        data-start="0" data-duration="47.5" data-track-index="1" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 1"></div>
+
+      <!-- the games and the tea, in 3D -->
+      <video id="v-dom" class="clip" src="assets/c4-domino.mp4" muted playsinline
+        data-start="14.1" data-duration="2.72" data-media-start="0.6" data-track-index="2" style="z-index: 5"></video>
+      <video id="v-cha" class="clip" src="assets/c5-charades.mp4" muted playsinline
+        data-start="16.82" data-duration="3" data-media-start="0.5" data-track-index="2" style="z-index: 6"></video>
+      <video id="v-tea" class="clip" src="assets/c6-tea.mp4" muted playsinline
+        data-start="21.9" data-duration="4.38" data-track-index="2" style="z-index: 7"></video>
+
+      <!-- the words over those shots, and the five game tiles -->
+      <div id="over" data-composition-id="over" data-composition-src="compositions/over.html"
+        data-start="0" data-duration="47.5" data-track-index="3" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 20"></div>
+
+      <audio id="voice" class="clip" src="assets/voice.mp3" data-start="0" data-duration="46.36"
+        data-track-index="4" data-volume="1"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

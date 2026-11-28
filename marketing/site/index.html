@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لمّة TV — ألعاب قعدة على التلفزيون، والموبايل بيدكم</title>
+<meta name="description" content="لمّة TV: دومينو ومحيبس وبدون كلام وكمّل المثل على تلفزيون Android، وكل واحد يلعب من موبايله بلا تطبيق وبلا إنترنت. ومعها شاشة رئيسية عربية بمواقيت الصلاة وخلفية بلدك. مجاني ومفتوح المصدر.">
+<meta property="og:title" content="لمّة TV — تجمعكم على شاشة وحدة">
+<meta property="og:description" content="ألعاب قعدة على التلفزيون والموبايل بيدكم، وشاشة رئيسية عربية نظيفة. مجاني ومفتوح المصدر.">
+<meta property="og:image" content="assets/img/banner.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/img/icon.jpg">
+<link rel="preload" href="assets/fonts/plex-bold.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:"Plex Arabic";src:url("assets/fonts/plex-regular.ttf");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("assets/fonts/plex-medium.ttf");font-weight:500;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("assets/fonts/plex-bold.ttf");font-weight:700;font-display:swap}
+:root{
+  --night:#0b1233;--night2:#101a44;--teal:#0f3b3a;--teal2:#164f4c;
+  --gold:#e9b949;--gold2:#f3d27c;--cream:#f6efdc;--ink:#1c1404;
+  --text:#eef0f8;--muted:#aab2cf;--line:rgba(246,239,220,.14);--card:rgba(255,255,255,.045);
+  --wrap:1120px;--r:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Plex Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;color:var(--text);background:var(--night);line-height:1.8;font-size:17px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img,video{max-width:100%;display:block}
+a{color:var(--gold2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 22px}
+h1,h2,h3{line-height:1.3;margin:0;font-weight:700}
+h2{font-size:clamp(28px,4vw,42px)}
+h3{font-size:21px}
+p{margin:0}
+.gold{color:var(--gold)}
+.eyebrow{display:inline-block;color:var(--gold);font-weight:500;font-size:15px;margin-bottom:10px}
+.lead{color:var(--muted);font-size:19px;max-width:640px;margin-top:12px}
+section{padding:84px 0;position:relative}
+.head{margin-bottom:38px}
+
+/* sky */
+.sky{position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(900px 520px at 78% 8%,rgba(22,79,76,.75),transparent 70%),
+  radial-gradient(700px 420px at 8% 30%,rgba(233,185,73,.10),transparent 70%),
+  linear-gradient(180deg,var(--night2) 0%,var(--night) 100%)}
+.stars{position:absolute;inset:0;pointer-events:none;opacity:.55;background-image:
+  radial-gradient(1.2px 1.2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 28% 62%,#fff 50%,transparent 51%),
+  radial-gradient(1.4px 1.4px at 44% 12%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 61% 44%,#fff 50%,transparent 51%),
+  radial-gradient(1.2px 1.2px at 73% 24%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 86% 58%,#fff 50%,transparent 51%),
+  radial-gradient(1px 1px at 93% 14%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 6% 76%,#fff 50%,transparent 51%),
+  radial-gradient(1px 1px at 52% 82%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 36% 36%,#fff 50%,transparent 51%)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:rgba(11,18,51,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:18px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:21px}
+.brand:hover{text-decoration:none}
+.brand img{width:36px;height:36px;border-radius:10px}
+.brand b{color:var(--gold);font-weight:700}
+.links{display:flex;gap:22px;margin-inline-start:auto;font-size:15.5px}
+.links a{color:var(--muted)}
+.links a:hover{color:#fff;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 24px;border-radius:999px;font-weight:700;font-size:16.5px;border:2px solid transparent;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{text-decoration:none;transform:translateY(-2px)}
+.btn.gold-b{background:var(--gold);color:var(--ink);box-shadow:0 10px 30px rgba(233,185,73,.28)}
+.btn.gold-b:hover{box-shadow:0 14px 38px rgba(233,185,73,.4)}
+.btn.line-b{border-color:rgba(246,239,220,.35);color:#fff}
+.btn.line-b:hover{background:rgba(255,255,255,.07)}
+.btn.sm{padding:8px 18px;font-size:14.5px}
+.btn svg{width:19px;height:19px;flex:none}
+
+/* hero */
+.hero{padding:70px 0 90px;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:54px;align-items:center;position:relative}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;border:1px solid rgba(233,185,73,.5);color:var(--gold2);font-size:14.5px;background:rgba(233,185,73,.08)}
+.hero h1{font-size:clamp(38px,6.2vw,68px);margin:18px 0 0;letter-spacing:-.5px}
+.hero .lead{font-size:20px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:28px;color:var(--muted);font-size:15.5px;padding:0;list-style:none}
+.facts li{display:flex;align-items:center;gap:8px}
+.facts li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
+.phone{width:min(330px,82vw);margin:0 auto;aspect-ratio:9/16;border-radius:38px;background:#05080f;padding:10px;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 2px rgba(233,185,73,.5);position:relative}
+.phone video{width:100%;height:100%;object-fit:cover;border-radius:29px;background:#05080f}
+.phone .tag{position:absolute;top:-14px;inset-inline-start:22px;background:var(--gold);color:var(--ink);font-weight:700;font-size:13.5px;padding:3px 14px;border-radius:999px}
+
+/* cards */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--muted)}
+.num{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(233,185,73,.14);color:var(--gold);font-weight:700;margin-bottom:14px}
+
+.band{background:linear-gradient(180deg,rgba(15,59,58,.55),rgba(15,59,58,.2));border-block:1px solid var(--line)}
+
+/* games */
+.games{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.game{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .2s,border-color .2s}
+.game:hover{transform:translateY(-4px);border-color:rgba(233,185,73,.55)}
+.game img{aspect-ratio:16/10;object-fit:cover;width:100%}
+.game div{padding:14px 16px 18px}
+.game h3{font-size:19px;margin-bottom:4px}
+.game p{color:var(--muted);font-size:14.5px;line-height:1.7}
+.tea{margin-top:22px;padding:18px 24px;border-radius:16px;background:rgba(233,185,73,.1);border:1px dashed rgba(233,185,73,.5);font-size:18px;text-align:center}
+
+/* tv frames */
+.tv{border-radius:16px;background:#05080f;padding:7px;box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px rgba(246,239,220,.16)}
+.tv img{border-radius:10px;width:100%;aspect-ratio:16/9;object-fit:cover}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14.5px;margin-top:10px;text-align:center}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+.ticks{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:14px}
+.ticks li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+.ticks li::before{content:"✓";display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(233,185,73,.16);color:var(--gold);font-weight:700;font-size:15px;margin-top:3px}
+.ticks b{display:block}
+.ticks span{color:var(--muted);font-size:15.5px}
+.wide{margin-top:34px}
+.wide img{border-radius:14px;border:1px solid var(--line);width:100%}
+
+/* tested */
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:start;padding:12px 14px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:14.5px}
+td.ok{color:#8fe0b0;font-weight:500;white-space:nowrap}
+.note{margin-top:18px;padding:16px 20px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);font-size:15.5px}
+.note b{color:var(--text)}
+.note ul{margin:8px 0 0;padding-inline-start:20px}
+
+/* install */
+.steps{counter-reset:s;list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;color:var(--text)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:700;font-size:15px}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;margin-bottom:12px}
+.badge.easy{background:rgba(143,224,176,.16);color:#8fe0b0}
+.badge.adv{background:rgba(233,185,73,.16);color:var(--gold2)}
+.prompt{margin-top:16px;border-radius:14px;background:#070b22;border:1px solid var(--line);overflow:hidden}
+.prompt pre{margin:0;padding:18px;white-space:pre-wrap;font-family:inherit;font-size:16px;line-height:1.8;color:var(--cream)}
+.prompt .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:rgba(255,255,255,.05);font-size:13.5px;color:var(--muted)}
+.copy{background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 14px;font-family:inherit;font-size:13.5px;cursor:pointer}
+.copy:hover{border-color:var(--gold);color:var(--gold)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;background:rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;direction:ltr;unicode-bidi:embed}
+.small{color:var(--muted);font-size:15px;margin-top:14px}
+
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.yn .card.no{border-color:rgba(255,120,120,.3)}
+.yn h3 span{font-size:15px;font-weight:500;color:var(--muted)}
+
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--gold);font-size:24px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted);margin-top:10px;max-width:760px}
+
+.final{text-align:center;padding:96px 0}
+.final img{width:84px;height:84px;border-radius:22px;margin:0 auto 20px;box-shadow:0 14px 40px rgba(233,185,73,.3)}
+.final .cta{justify-content:center}
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted);font-size:14.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between}
+
+@media (max-width:980px){
+  .hero .wrap,.split,.two,.yn{grid-template-columns:1fr}
+  .hero .wrap{gap:44px}
+  .games{grid-template-columns:repeat(2,1fr)}
+  .three,.shots{grid-template-columns:1fr 1fr}
+  .links{display:none}
+  .nav .btn{margin-inline-start:auto}
+  section{padding:64px 0}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  .games,.three,.shots{grid-template-columns:1fr}
+  .cta .btn{width:100%;justify-content:center}
+  th:nth-child(3),td:nth-child(3){display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.game{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/img/icon.jpg" alt="" width="36" height="36"><span>لمّة <b dir="ltr">TV</b></span></a>
+    <nav class="links" aria-label="أقسام الصفحة">
+      <a href="#games">الألعاب</a>
+      <a href="#home">الشاشة الرئيسية</a>
+      <a href="#tested">ما جُرّب</a>
+      <a href="#install">التركيب</a>
+      <a href="#safety">الأمان</a>
+    </nav>
+    <a class="btn line-b sm" href="https://github.com/joe7182/lamma-tv" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.58.24 2.75.12 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="sky"></div><div class="stars"></div>
+  <div class="wrap">
+    <div>
+      <span class="pill">مجاني · مفتوح المصدر · إصدار تجريبي 0.1</span>
+      <h1>كل واحد بموبايله؟<br><span class="gold">لمّة</span> تجمعكم على شاشة وحدة.</h1>
+      <p class="lead">ألعاب قعدة على تلفزيونك: دومينو، محيبس، بدون كلام وكمّل المثل. اللعبة على التلفزيون، وكل واحد يمسح الرمز ويلعب من موبايله. ومعها شاشة رئيسية عربية بمواقيت الصلاة وخلفية بلدك.</p>
+      <div class="cta">
+        <a class="btn gold-b" href="#install">حمّله الآن</a>
+        <a class="btn line-b" href="https://github.com/joe7182/lamma-tv" target="_blank" rel="noopener">المستودع على GitHub</a>
+      </div>
+      <ul class="facts">
+        <li>بلا تطبيق على الموبايل</li>
+        <li>بلا إنترنت، نفس الواي فاي فقط</li>
+        <li>لتلفزيونات Android و Google TV</li>
+      </ul>
+    </div>
+    <div class="phone">
+      <span class="tag">شاهد الإعلان · 44 ثانية</span>
+      <video controls playsinline preload="none" poster="assets/ad-poster.jpg" aria-label="إعلان لمّة TV">
+        <source src="assets/lamma-tv-ad.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</section>
+
+<section id="what">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">شنو لمّة؟</span>
+      <h2>شيئان، وكل واحد يشتغل لوحده</h2>
+    </div>
+    <div class="two">
+      <div class="card">
+        <span class="num">١</span>
+        <h3>ألعاب لمّة</h3>
+        <p>تطبيق صغير، أقل من نصف ميغا، يتركّب مثل أي تطبيق ولا يغيّر شيئًا في تلفزيونك. اللعبة على الشاشة الكبيرة، وكل لاعب يمسح الرمز بكاميرا موبايله ويلعب من المتصفح.</p>
+      </div>
+      <div class="card">
+        <span class="num">٢</span>
+        <h3>شاشة لمّة الرئيسية</h3>
+        <p>شاشة بديلة نظيفة بدل شاشة الشركة: مواقيت الصلاة، وضع الإفطار في رمضان، خلفية بلدك، وبطاقة «منو عليه الچاي؟». مبنية على <a href="https://github.com/Gathin23/cleanyourtv" target="_blank" rel="noopener">CleanYourTV</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="games" class="band">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">الألعاب</span>
+      <h2>خمس ألعاب، والموبايل هو يدك</h2>
+      <p class="lead">أحجارك وكلمتك وسرّك على موبايلك وحدك، والباقي يشوفه الكل على التلفزيون.</p>
+    </div>
+    <div class="games">
+      <article class="game"><img src="assets/img/game-domino.jpg" alt="دومينو" loading="lazy"><div><h3>دومينو</h3><p>الطاولة على التلفزيون وأحجارك على موبايلك. لاعبان أو أربعة، والمقعد الفارغ يلعبه التلفزيون.</p></div></article>
+      <article class="game"><img src="assets/img/game-mheibes.jpg" alt="محيبس" loading="lazy"><div><h3>محيبس</h3><p>لعبة الخاتم العراقية. فريقان، وكل موبايل قبضتان: «طلّع» لو «جيب»؟</p></div></article>
+      <article class="game"><img src="assets/img/game-charades.jpg" alt="بدون كلام" loading="lazy"><div><h3>بدون كلام</h3><p>الكلمة تطلع للممثل فقط، والباقون يحزرون. دقيقة لكل دور، وفيها أفلام ومسرحيات.</p></div></article>
+      <article class="game"><img src="assets/img/game-proverbs.jpg" alt="كمّل المثل" loading="lazy"><div><h3>كمّل المثل</h3><p>أول المثل على التلفزيون وأربع تكملات على موبايلك. أمثال عربية وعراقية وخليجية.</p></div></article>
+      <article class="game"><img src="assets/img/game-wheel.jpg" alt="دولاب القرار" loading="lazy"><div><h3>دولاب القرار</h3><p>منو يسوّي الچاي؟ منو يغسل المواعين؟ الدولاب يقرر.</p></div></article>
+    </div>
+    <p class="tea">والخسران؟ <b class="gold">عليه الچاي</b> طول الأسبوع.</p>
+    <div class="shots">
+      <figure><div class="tv"><img src="assets/img/lobby.jpg" alt="صالة الألعاب ورمز الدخول" loading="lazy"></div><figcaption>امسح الرمز وادخل</figcaption></figure>
+      <figure><div class="tv"><img src="assets/img/round.jpg" alt="جولة دومينو" loading="lazy"></div><figcaption>دومينو: الطاولة على التلفزيون</figcaption></figure>
+      <figure><div class="tv"><img src="assets/img/mheibes.jpg" alt="محيبس" loading="lazy"></div><figcaption>محيبس: بيا إيد المحبس؟</figcaption></figure>
+      <figure><div class="tv"><img src="assets/img/charades.jpg" alt="بدون كلام" loading="lazy"></div><figcaption>بدون كلام</figcaption></figure>
+      <figure><div class="tv"><img src="assets/img/proverbs.jpg" alt="كمّل المثل" loading="lazy"></div><figcaption>كمّل المثل</figcaption></figure>
+      <figure><div class="tv"><img src="assets/img/match-end.jpg" alt="نهاية المباراة" loading="lazy"></div><figcaption>منو عليه الچاي؟</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="home">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <span class="eyebrow">الشاشة الرئيسية</span>
+        <h2>وتلفزيونك يصير <span class="gold">شاشة بلدك</span></h2>
+        <ul class="ticks">
+          <li><div><b>مواقيت الصلاة</b><span>محسوبة على التلفزيون نفسه بلا إنترنت، بطريقة بلدك، وتعدّلها بالدقائق.</span></div></li>
+          <li><div><b>خلفية بلدك</b><span>عشر دول عربية، وكل خلفية تتبدّل مع الصباح والمساء والليل.</span></div></li>
+          <li><div><b>رمضان والعيد ورأس السنة</b><span>تظهر وحدها حين يحين وقتها، ومعها عدّاد الإفطار.</span></div></li>
+          <li><div><b>شاشة نظيفة</b><span>تطبيقاتك وألعابك، بلا إعلانات ولا صفوف مقترحات.</span></div></li>
+        </ul>
+      </div>
+      <figure><div class="tv"><img src="assets/img/home-iraq-night.jpg" alt="شاشة لمّة الرئيسية، بغداد ليلًا" loading="lazy"></div><figcaption>بغداد، ليلًا</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><div class="tv"><img src="assets/img/home-saudi-sunset.jpg" alt="السعودية وقت الغروب" loading="lazy"></div><figcaption>السعودية، الغروب</figcaption></figure>
+      <figure><div class="tv"><img src="assets/img/home-kuwait-day.jpg" alt="الكويت نهارًا" loading="lazy"></div><figcaption>الكويت، نهارًا</figcaption></figure>
+      <figure><div class="tv"><img src="assets/img/iftar.jpg" alt="عدّاد الإفطار" loading="lazy"></div><figcaption>عدّاد الإفطار في رمضان</figcaption></figure>
+    </div>
+    <figure class="wide"><img src="assets/img/seasons.jpg" alt="الشاشة في يوم عادي وفي رمضان والعيد ورأس السنة" loading="lazy"><figcaption>يوم عادي، رمضان، العيد ورأس السنة</figcaption></figure>
+  </div>
+</section>
+
+<section id="tested" class="band">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <span class="eyebrow">بصراحة</span>
+        <h2>ما الذي جُرّب؟</h2>
+        <p class="lead">لمّة إصدار تجريبي. جُرّبت على تلفزيون حقيقي واحد: TCL، Android 11، ذاكرة 917 ميغا. وكل ما عداه على محاكي Android TV.</p>
+        <table style="margin-top:22px">
+          <tr><th>على تلفزيون TCL</th><th>النتيجة</th></tr>
+          <tr><td>تركيب الشاشة والألعاب والخلفيات</td><td class="ok">نجح</td></tr>
+          <tr><td>فتح الشاشة الرئيسية</td><td class="ok">أقل من ثانية</td></tr>
+          <tr><td>جعل لمّة الشاشة الرئيسية ثم إرجاع الأصلية</td><td class="ok">نجح</td></tr>
+          <tr><td>دومينو بموبايل حقيقي</td><td class="ok">جولة كاملة</td></tr>
+        </table>
+        <div class="note">
+          <b>لم يُجرَّب على تلفزيون حقيقي بعد:</b>
+          <ul>
+            <li>إطفاء التلفزيون وتشغيله ولمّة هي الشاشة الرئيسية.</li>
+            <li>المحيبس وبدون كلام وكمّل المثل والدولاب، وأكثر من موبايل معًا.</li>
+            <li>أي ماركة غير TCL، وأي نسخة Android غير 11.</li>
+          </ul>
+        </div>
+      </div>
+      <div style="display:grid;gap:18px">
+        <figure><div class="tv"><img src="assets/img/real-home.jpg" alt="لمّة على تلفزيون TCL الحقيقي" loading="lazy"></div><figcaption>لقطة من تلفزيون TCL نفسه</figcaption></figure>
+        <figure><div class="tv"><img src="assets/img/real-domino.jpg" alt="جولة دومينو على تلفزيون TCL" loading="lazy"></div><figcaption>جولة دومينو بموبايل حقيقي</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">التركيب</span>
+      <h2>طريقان، اختر الأسهل لك</h2>
+    </div>
+    <div class="two">
+      <div class="card">
+        <span class="badge easy">الأسهل · بلا كمبيوتر</span>
+        <h3>الألعاب فقط</h3>
+        <p>تتركّب مثل أي تطبيق، ولا تغيّر شيئًا في تلفزيونك.</p>
+        <ol class="steps">
+          <li><span>على التلفزيون، نزّل تطبيق <b>Downloader</b> من متجر Play.</span></li>
+          <li><span>افتحه واكتب رابط ملف <code>lamma-games.apk</code> من صفحة الإصدارات.</span></li>
+          <li><span>اضغط Install، واسمح لـDownloader بتركيب التطبيقات حين يسألك.</span></li>
+          <li><span>افتح أي لعبة، وامسح الرمز بموبايلك.</span></li>
+        </ol>
+        <div class="cta"><a class="btn gold-b" href="https://github.com/joe7182/lamma-tv/releases" target="_blank" rel="noopener">صفحة الإصدارات</a></div>
+      </div>
+      <div class="card">
+        <span class="badge adv">مع Claude Code · يحتاج كمبيوترًا</span>
+        <h3>الشاشة الرئيسية</h3>
+        <p>التلفزيون والكمبيوتر على نفس الواي فاي. افتح <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> والصق:</p>
+        <div class="prompt">
+          <div class="bar"><span>الصق هذا في Claude Code</span><button class="copy" type="button" data-copy="p1">انسخ</button></div>
+          <pre id="p1">ثبّت لمّة على تلفزيوني من المستودع التالي، واقرأ دليل التثبيت فيه وامشِ عليه خطوة خطوة:
+<span dir="ltr" style="display:block;text-align:left;font-size:14.5px;overflow-wrap:anywhere">https://github.com/joe7182/lamma-tv
+skills/lamma-tv/SKILL.md</span></pre>
+        </div>
+        <p class="small">Claude يفحص تلفزيونك أولًا بلا أن يغيّر شيئًا، ويسألك قبل كل خطوة. الشيء الوحيد الذي تعمله بيدك: تفعيل «خيارات المطوّر» في التلفزيون، وهو يقول لك أين. بعض الأجهزة لا تفتحها؛ عليها تبقى الألعاب متاحة بالطريق الأول.</p>
+      </div>
+    </div>
+    <div class="yn" style="margin-top:20px">
+      <div class="card"><h3>يشتغل على <span>✓</span></h3><p>Android TV و Google TV من Android 8 فما فوق: Xiaomi، TCL، Sony، Hisense Android، Philips Android وغيرها.</p></div>
+      <div class="card no"><h3>لا يشتغل على <span>✗</span></h3><p>Samsung و LG، لأن أنظمتهما ليست Android.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="safety" class="band">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">الأمان</span>
+      <h2>ما نريد نأذي تلفزيون أحد</h2>
+      <p class="lead">هذه هدية، والهدية لا تخرّب. فأداة التركيب تحمي تلفزيونك قبل أن تلمسه وبعده.</p>
+    </div>
+    <div class="three">
+      <div class="card"><h3>ترفض التلفزيون الضعيف</h3><p>قبل أي تركيب تفحص الذاكرة والمعالج والمساحة. إن كان التلفزيون لا يتحمّل لمّة ترفض، ولا تغيّر فيه شيئًا.</p></div>
+      <div class="card"><h3>تفحص نفسها</h3><p>بعد التركيب تتأكد أن كل شيء يفتح وأن الشاشة سريعة. إن حدث خطأ تزيل نفسها وتُرجع تلفزيونك كما كان، وتخبرك.</p></div>
+      <div class="card"><h3>الرجوع بأمر واحد</h3><p>شاشة الشركة تُعطَّل ولا تُحذف. قل لـClaude «شيل لمّة ورجّع تلفزيوني» فيرجع كل شيء ويقارنه بما كان.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">أسئلة</span><h2>قبل أن تسأل</h2></div>
+    <details><summary>هل أحتاج إنترنت حتى ألعب؟</summary><p>لا. يكفي أن يكون التلفزيون والموبايلات على نفس الواي فاي. لا حساب ولا تسجيل ولا شيء يُرسَل خارج بيتك.</p></details>
+    <details><summary>هل أنزّل تطبيقًا على الموبايل؟</summary><p>لا. تمسح الرمز بالكاميرا فتفتح صفحة في المتصفح، وتلعب منها. تعمل على iPhone و Android.</p></details>
+    <details><summary>هل هو مجاني فعلًا؟</summary><p>نعم، ومفتوح المصدر برخصة MIT. الكود كله على GitHub، وتقدر تعدّل قوائم الكلمات والأمثال بنفسك.</p></details>
+    <details><summary>هل يخرّب تلفزيوني؟</summary><p>تطبيق الألعاب وحده لا يغيّر شيئًا، وهو الأسلم للبداية. تبديل الشاشة الرئيسية خطوة أكبر: الأداة ترفض التلفزيون الضعيف، وتتراجع وحدها إن حدث خطأ، والرجوع بأمر واحد. لكنه إصدار تجريبي جُرّب على تلفزيون حقيقي واحد، فاستخدمه على مسؤوليتك.</p></details>
+    <details><summary>الشاشة طلعت بالإنكليزي، ليش؟</summary><p>الألعاب عربية دائمًا. الشاشة الرئيسية عربية على Android 13 فما فوق؛ على الأقدم تتبع لغة التلفزيون نفسه.</p></details>
+    <details><summary>هل مواقيت الصلاة دقيقة؟</summary><p>محسوبة بطريقة بلدك، وتقدر تغيّر الطريقة وتعدّل بالدقائق. قارنها بمسجدك قبل أن تعتمد عليها.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="sky"></div><div class="stars"></div>
+  <div class="wrap" style="position:relative">
+    <img src="assets/img/icon.jpg" alt="" width="84" height="84">
+    <h2>خلّوها <span class="gold">شاشة وحدة</span> الليلة</h2>
+    <p class="lead" style="margin-inline:auto">مجاني، مفتوح المصدر، وهدية لكل بيت يحب اللمّة.</p>
+    <div class="cta">
+      <a class="btn gold-b" href="https://github.com/joe7182/lamma-tv/releases" target="_blank" rel="noopener">حمّله الآن</a>
+      <a class="btn line-b" href="https://github.com/joe7182/lamma-tv" target="_blank" rel="noopener">المستودع على GitHub</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>لمّة TV · رخصة MIT · إصدار تجريبي</span>
+    <span>مبني على <a href="https://github.com/Gathin23/cleanyourtv" target="_blank" rel="noopener">CleanYourTV</a>، وبطريقة <a href="https://github.com/majedphotos/noor-tv" target="_blank" rel="noopener">Noor TV</a>. الخط IBM Plex Sans Arabic.</span>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = document.getElementById(b.dataset.copy).textContent;
+    var done = function () { b.textContent = 'انتسخ ✓'; setTimeout(function () { b.textContent = 'انسخ'; }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done); }
+    else { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  });
+});
+</script>
+</body>
+</html>

@@ -47,3 +47,14 @@ marketing/reel/renders/
 marketing/reel/snap/
 marketing/reel/.hyperframes/
 marketing/reel/node_modules/
+
+# The ad video on the site page is a re-encode of the reel render; rebuild it (marketing/site/README.md)
+marketing/site/assets/*.mp4
+
+# The how-to reel: working folders and renders stay local
+marketing/reel-howto/.hyperframes/
+marketing/reel-howto/snap/
+marketing/reel-howto/renders/
+marketing/reel-howto/assets/*.mp4
+# The recorded voice-over stays on the owner's computer until he says it may be public
+marketing/reel-howto/assets/*.mp3
