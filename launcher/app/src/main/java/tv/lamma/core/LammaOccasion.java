@@ -7,13 +7,14 @@ import java.time.chrono.HijrahDate;
 import java.time.temporal.ChronoField;
 
 /**
- * The next occasion the family is waiting for (Ramadan, the two Eids, New Year's Eve), and the season a day
+ * The next occasion the family is waiting for (Ramadan, the two Eids, New Year's Eve, and in the UAE its
+ * National Day), and the season a day
  * falls in. Hijri days come from the platform's Umm al-Qura table; where the moon is sighted locally the
  * month may begin a day earlier or later, so both take a shift in days: +1 when the local month began a
  * day earlier than the table says, -1 when it began a day later.
  */
 public final class LammaOccasion {
-    public enum Kind { YEAR_END, RAMADAN, FITR, ADHA }
+    public enum Kind { YEAR_END, RAMADAN, FITR, ADHA, NATIONAL_DAY }
 
     public final Kind kind;
     public final LocalDate date;
@@ -61,6 +62,34 @@ public final class LammaOccasion {
             // The platform's Umm al-Qura table covers a finite range of years.
         }
         return best;
+    }
+
+    /**
+     * The next occasion for a family in {@code country}: the shared ones above, and for the UAE also
+     * Eid Al Etihad, the National Day on 2 December.
+     */
+    public static LammaOccasion next(LocalDate today, int shift, String country) {
+        LammaOccasion best = next(today, shift);
+        if ("AE".equals(country)) {
+            LocalDate day = LocalDate.of(today.getYear(), 12, 2);
+            if (day.isBefore(today)) day = day.plusYears(1);
+            if (day.isBefore(best.date)) best = new LammaOccasion(Kind.NATIONAL_DAY, day);
+        }
+        return best;
+    }
+
+    /**
+     * Whether today is a national-day celebration for the family's country. For the UAE: Eid Al Etihad,
+     * 2 and 3 December, the two days of the official holiday. No other country has one yet.
+     */
+    /** Which Eid Al Etihad a year's 2 December is: the union was declared on 2 December 1971, so 2026 is the 55th. */
+    public static int uaeNationalDayNumber(int year) {
+        return year - 1971;
+    }
+
+    public static boolean nationalDay(LocalDate today, String country) {
+        return "AE".equals(country) && today.getMonthValue() == 12
+                && (today.getDayOfMonth() == 2 || today.getDayOfMonth() == 3);
     }
 
     public static String season(LocalDate today) {

@@ -99,6 +99,14 @@ final class DominoTableView extends View {
         invalidate();
     }
 
+    /** Debug builds only: a day to pretend it is, on a UAE TV (lamma_test_date). Null: the real day and zone. */
+    private java.time.LocalDate testDate;
+
+    void setTestDate(java.time.LocalDate date) {
+        testDate = date;
+        invalidate();
+    }
+
     void setExitHint(boolean on) {
         exitHint = on;
         invalidate();
@@ -161,9 +169,25 @@ final class DominoTableView extends View {
         c.drawText(t("ألعاب لمّة", "Lamma Games"), w / 2, 150 * s, text);
         text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
         text.setTextSize(34 * s);
-        text.setColor(MUTED);
-        c.drawText(t("اللعبة على التلفزيون، وموبايلك بيدك", "The game is on the TV, your phone is in your hand"),
-                w / 2, 210 * s, text);
+        java.time.LocalDate today = testDate != null ? testDate : java.time.LocalDate.now();
+        String zone = testDate != null ? tv.lamma.core.NationalDay.UAE_ZONE : java.time.ZoneId.systemDefault().getId();
+        if (tv.lamma.core.NationalDay.uae(today, zone)) {
+            // Eid Al Etihad on a UAE TV: a gold greeting with the flag at the end of the line.
+            int n = tv.lamma.core.NationalDay.number(today.getYear());
+            String line = t("عيد الاتحاد الـ" + n + " سعيد يا أهل الإمارات", "Happy " + n + "th Eid Al Etihad, UAE");
+            text.setTypeface(tv.lamma.LammaFont.bold(getContext()));
+            text.setColor(GOLD);
+            float tw = text.measureText(line), fh = 30 * s, fw = fh * 2, gap = 18 * s;
+            float cx = w / 2 + (ar ? (fw + gap) / 2 : -(fw + gap) / 2);
+            c.drawText(line, cx, 210 * s, text);
+            float fx = ar ? cx - tw / 2 - gap - fw : cx + tw / 2 + gap;
+            paintUaeFlag(c, fx, 210 * s - fh * 0.85f, fw, fh);
+        } else {
+            text.setColor(MUTED);
+            c.drawText(t("اللعبة على التلفزيون، وموبايلك بيدك", "The game is on the TV, your phone is in your hand"),
+                    w / 2, 210 * s, text);
+        }
+        text.setTypeface(tv.lamma.LammaFont.regular(getContext()));
 
         // Three columns; in Arabic the QR sits on the right, where reading starts.
         float colW = (w - 200 * s) / 3f;
@@ -299,6 +323,34 @@ final class DominoTableView extends View {
         pill(c, startLabel, mx, top + 590 * s, 32 * s, ready ? GOLD : 0x55000000, ready ? 0xFF2A1F05 : MUTED);
 
         drawWeek(c, scoreX, top, colW, s);
+    }
+
+    /**
+     * The UAE flag, drawn (many TVs have no colour emoji font): a red band at the hoist, a quarter of the
+     * width, then green, white and black stripes, with a thin light edge so the black shows on the felt.
+     */
+    private void paintUaeFlag(Canvas c, float left, float top, float fw, float fh) {
+        float r = fh * 0.08f, band = fw / 4f, stripe = fh / 3f;
+        int save = c.save();
+        android.graphics.Path clip = new android.graphics.Path();
+        rect.set(left, top, left + fw, top + fh);
+        clip.addRoundRect(rect, r, r, android.graphics.Path.Direction.CW);
+        c.clipPath(clip);
+        paint.setShader(null);
+        paint.setColor(0xFF009739);
+        c.drawRect(left + band, top, left + fw, top + stripe, paint);
+        paint.setColor(Color.WHITE);
+        c.drawRect(left + band, top + stripe, left + fw, top + 2 * stripe, paint);
+        paint.setColor(Color.BLACK);
+        c.drawRect(left + band, top + 2 * stripe, left + fw, top + fh, paint);
+        paint.setColor(0xFFEF3340);
+        c.drawRect(left, top, left + band, top + fh, paint);
+        c.restoreToCount(save);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1f, fh * 0.05f));
+        paint.setColor(0x80FFFFFF);
+        c.drawRoundRect(rect, r, r, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
     /** The weekly table and who makes the tea. */

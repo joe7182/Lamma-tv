@@ -200,6 +200,22 @@ public final class Lamma {
         return test >= 0 && test < 24 * 60 ? test : LocalTime.now(zone).toSecondOfDay() / 60;
     }
 
+    /**
+     * Today in the zone. A debug build can be told a day to pretend it is (lamma_test_date, yyyy-MM-dd),
+     * which is how an occasion such as the UAE National Day is checked before it comes. Release ignores it.
+     */
+    static LocalDate today(Context context, ZoneId zone) {
+        if (debuggable(context)) {
+            String test = prefs(context).getString("lamma_test_date", "");
+            try {
+                if (!test.isEmpty()) return LocalDate.parse(test);
+            } catch (RuntimeException ignored) {
+                // a malformed test date means the real one
+            }
+        }
+        return LocalDate.now(zone);
+    }
+
     public static boolean ramadan(Context context, LocalDate date) {
         // Debug builds only: pretend it is Ramadan (lamma_test_ramadan).
         if (debuggable(context) && prefs(context).getBoolean("lamma_test_ramadan", false)) return true;

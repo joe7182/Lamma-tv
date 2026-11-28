@@ -5,6 +5,7 @@
     <string name="lamma_fitr">عيد الفطر</string>
     <string name="lamma_adha">عيد الأضحى</string>
     <string name="lamma_year_end">ليلة رأس السنة</string>
+    <string name="lamma_national_day">عيد الاتحاد</string>
     <string name="lamma_today">اليوم</string>
     <string name="lamma_tomorrow">غدًا</string>
     <string name="lamma_days">الأيام المتبقية: %1$d</string>

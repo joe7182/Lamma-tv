@@ -87,6 +87,16 @@ public final class GamesActivity extends Activity {
             if (debuggable && testHost != null && testHost.matches("[0-9a-zA-Z.:-]{3,60}")) {
                 url = "http://" + testHost + "/?c=" + room.code();
             }
+            // Debug builds only: pretend it is this day on a UAE TV (lamma_test_date, yyyy-MM-dd), to see an
+            // occasion such as Eid Al Etihad before it comes.
+            String testDate = getIntent().getStringExtra("lamma_test_date");
+            if (debuggable && testDate != null) {
+                try {
+                    view.setTestDate(java.time.LocalDate.parse(testDate));
+                } catch (RuntimeException ignored) {
+                    // a malformed test date means the real one
+                }
+            }
         } catch (IOException e) {
             server = null;
         }

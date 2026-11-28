@@ -56,22 +56,33 @@ public final class LammaHome {
         }
         boolean ar = Lamma.arabic(home);
         Cities.City city = Lamma.city(home);
-        LocalDate today = LocalDate.now(zone);
+        LocalDate today = Lamma.today(home, zone);
         mirror(home, ar);
 
-        ((TextView) home.findViewById(R.id.lammaGreeting)).setText(
-                greeting(ar, LocalTime.now(zone).getHour(), Lamma.ramadan(home, today), city == null ? "" : city.name(ar)));
+        boolean nationalDay = LammaOccasion.nationalDay(today, country);
+        TextView greetingView = home.findViewById(R.id.lammaGreeting);
+        greetingView.setText(nationalDay ? nationalDayGreeting(ar, LammaOccasion.uaeNationalDayNumber(today.getYear()),
+                city == null ? "" : city.name(ar))
+                : greeting(ar, LocalTime.now(zone).getHour(), Lamma.ramadan(home, today), city == null ? "" : city.name(ar)));
+        flag(greetingView, nationalDay, ar);
 
-        LammaOccasion next = LammaOccasion.next(today, Lamma.hijriShift(home));
+        LammaOccasion next = LammaOccasion.next(today, Lamma.hijriShift(home), country);
         int days = (int) ChronoUnit.DAYS.between(today, next.date);
         String name;
         switch (next.kind) {
             case RAMADAN: name = home.getString(R.string.lamma_ramadan); break;
             case FITR: name = home.getString(R.string.lamma_fitr); break;
             case ADHA: name = home.getString(R.string.lamma_adha); break;
+            case NATIONAL_DAY:
+                name = home.getString(R.string.lamma_national_day) + " "
+                        + nth(ar, LammaOccasion.uaeNationalDayNumber(next.date.getYear()));
+                break;
             default: name = home.getString(R.string.lamma_year_end); break;
         }
-        if (next.kind != LammaOccasion.Kind.YEAR_END) name += " · " + home.getString(R.string.lamma_estimate);
+        // Hijri dates depend on the moon sighting; the fixed-date ones do not.
+        if (next.kind != LammaOccasion.Kind.YEAR_END && next.kind != LammaOccasion.Kind.NATIONAL_DAY) {
+            name += " · " + home.getString(R.string.lamma_estimate);
+        }
         ((TextView) home.findViewById(R.id.lammaOccasionLabel)).setText(name);
         ((TextView) home.findViewById(R.id.lammaOccasionValue)).setText(inDays(ar, days));
 
@@ -142,6 +153,43 @@ public final class LammaHome {
         }
         if (city.isEmpty()) return hello;
         return ar ? hello + " يا أهل " + city : hello + ", " + city;
+    }
+
+    /** "عيد الاتحاد الـ55 سعيد يا أهل دبي": the UAE National Day greeting, in place of the time-of-day one. */
+    static String nationalDayGreeting(boolean ar, int number, String city) {
+        String hello = ar ? "عيد الاتحاد " + nth(true, number) + " سعيد" : "Happy " + nth(false, number) + " Eid Al Etihad";
+        if (city.isEmpty()) return ar ? hello + " يا أهل الإمارات" : hello;
+        return ar ? hello + " يا أهل " + city : hello + ", " + city;
+    }
+
+    /** "الـ55" in Arabic, "55th" in English. */
+    static String nth(boolean ar, int n) {
+        if (ar) return "الـ" + n;
+        int t = n % 100;
+        String suffix = (t >= 11 && t <= 13) ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th";
+        return n + suffix;
+    }
+
+    /**
+     * The UAE flag beside the greeting on the National Day, at the end of the line (left in Arabic, which
+     * reads right to left), and nothing on other days. Sized to the text.
+     */
+    private static void flag(TextView greeting, boolean show, boolean ar) {
+        if (!show) {
+            if (greeting.getTag() != null) {
+                greeting.setCompoundDrawables(null, null, null, null);
+                greeting.setTag(null);
+            }
+            return;
+        }
+        if (greeting.getTag() != null) return;
+        int h = Math.round(greeting.getTextSize() * 0.9f);
+        UaeFlag flag = new UaeFlag(h);
+        flag.setBounds(0, 0, flag.getIntrinsicWidth(), flag.getIntrinsicHeight());
+        greeting.setCompoundDrawablePadding(Math.round(h * 0.6f));
+        if (ar) greeting.setCompoundDrawables(flag, null, null, null);
+        else greeting.setCompoundDrawables(null, null, flag, null);
+        greeting.setTag("uae_flag");
     }
 
     /** "Today", "Tomorrow", "In 39 days", with Arabic's own forms for two, a few and many. */

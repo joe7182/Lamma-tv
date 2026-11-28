@@ -49,6 +49,34 @@ public class LammaOccasionTest {
         assertNull(LammaOccasion.season(LocalDate.of(2026, 11, 25)));
     }
 
+    @Test public void uaeNationalDayIsTheNextOccasionOnlyInTheUae() {
+        LocalDate before = LocalDate.of(2026, 11, 28);
+        LammaOccasion uae = LammaOccasion.next(before, 0, "AE");
+        assertEquals(LammaOccasion.Kind.NATIONAL_DAY, uae.kind);
+        assertEquals(LocalDate.of(2026, 12, 2), uae.date);
+        // Same day elsewhere: the shared calendar, unchanged.
+        assertEquals(LammaOccasion.next(before, 0).kind, LammaOccasion.next(before, 0, "IQ").kind);
+        assertNotEquals(LammaOccasion.Kind.NATIONAL_DAY, LammaOccasion.next(before, 0, "KW").kind);
+        // On the day itself it is still the occasion ("today"); the day after, the next one takes over.
+        assertEquals(LocalDate.of(2026, 12, 2), LammaOccasion.next(LocalDate.of(2026, 12, 2), 0, "AE").date);
+        assertNotEquals(LammaOccasion.Kind.NATIONAL_DAY, LammaOccasion.next(LocalDate.of(2026, 12, 3), 0, "AE").kind);
+    }
+
+    @Test public void uaeNationalDayCountsFrom1971() {
+        assertEquals(55, LammaOccasion.uaeNationalDayNumber(2026));
+        assertEquals(56, LammaOccasion.uaeNationalDayNumber(2027));
+    }
+
+    @Test public void uaeNationalDayCelebratesTheTwoHolidayDays() {
+        assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 1), "AE"));
+        assertTrue(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 2), "AE"));
+        assertTrue(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 3), "AE"));
+        assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 4), "AE"));
+        assertTrue(LammaOccasion.nationalDay(LocalDate.of(2027, 12, 2), "AE"));
+        assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 2), "IQ"));
+        assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 2), ""));
+    }
+
     @Test public void aShiftMovesHijriDaysButNotNewYear() {
         LocalDate ramadan = LocalDate.from(HijrahDate.of(1448, 9, 1));
         // The local month began a day later than the table: the eve is not Ramadan yet, and it is a day away.
