@@ -15,6 +15,8 @@
 #
 # Make the key once, yourself (you choose the password; nobody else should ever see it or the file):
 #
+# On Windows, tools/make-release-key.ps1 does all of this for you. By hand:
+#
 #   keytool -genkeypair -v -keystore ~/.lamma-tv/lamma-release.jks -alias lamma -keyalg RSA -keysize 4096 \
 #     -validity 10000 -dname "CN=Lamma TV"
 #
