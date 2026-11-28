@@ -50,15 +50,28 @@ public final class LammaSeason {
      */
     public static List<File> forCountry(Context context, List<File> files) {
         try {
-            String prefix = Lamma.country(context).toLowerCase(java.util.Locale.ROOT) + "-";
+            String country = Lamma.country(context);
+            String prefix = country.toLowerCase(java.util.Locale.ROOT) + "-";
             if (prefix.length() != 3) return files;
-            List<File> out = new ArrayList<>();
-            for (File file : files) if (file.getName().startsWith(prefix)) out.add(file);
-            return out.isEmpty() ? files : out;
+            // A country's national-day pictures (ae-national-evening.jpg ...) take over from their first day
+            // for good; before it, only the usual ones are in play.
+            boolean national = LammaOccasion.nationalBackdrop(Lamma.today(context, java.time.ZoneId.systemDefault()), country);
+            List<File> usual = new ArrayList<>();
+            List<File> festive = new ArrayList<>();
+            for (File file : files) {
+                String name = file.getName();
+                if (name.startsWith(prefix + NATIONAL)) festive.add(file);
+                else if (name.startsWith(prefix)) usual.add(file);
+            }
+            if (national && !festive.isEmpty()) return festive;
+            return usual.isEmpty() ? files : usual;
         } catch (RuntimeException e) {
             return files;
         }
     }
+
+    /** The name part after the country prefix that marks a national-day picture. */
+    static final String NATIONAL = "national-";
 
     /** The theme's pictures without the seasonal ones, for a theme that names no times of day. */
     public static List<File> everyday(List<File> files) {

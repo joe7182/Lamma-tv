@@ -386,6 +386,13 @@ def build_theme(out=None, themes=None):
                 name = "%s-%s.jpg" % (country.lower(), mood)
                 shutil.copy2(picture, os.path.join(out, "wallpapers", name))
                 moods[mood].append(name)
+            # A national-day set (wallpapers/national-evening.jpg ...) rides along as ae-national-evening.jpg;
+            # the launcher swaps to it from the country's national day on (LammaSeason.forCountry).
+            festive = os.path.join(source, "wallpapers", "national-" + mood + ".jpg")
+            if os.path.isfile(festive):
+                name = "%s-national-%s.jpg" % (country.lower(), mood)
+                shutil.copy2(festive, os.path.join(out, "wallpapers", name))
+                moods[mood].append(name)
     if config is None:
         raise SystemExit("No backdrop themes in " + themes)
     seasons = os.path.join(themes, "seasons")

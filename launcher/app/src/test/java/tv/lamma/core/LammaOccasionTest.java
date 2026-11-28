@@ -67,14 +67,23 @@ public class LammaOccasionTest {
         assertEquals(56, LammaOccasion.uaeNationalDayNumber(2027));
     }
 
-    @Test public void uaeNationalDayCelebratesTheTwoHolidayDays() {
+    @Test public void uaeNationalDayIsGreetedFromThe2ndToTheEndOfDecember() {
         assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 1), "AE"));
         assertTrue(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 2), "AE"));
         assertTrue(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 3), "AE"));
-        assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 4), "AE"));
+        assertTrue(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 31), "AE"));
+        assertFalse(LammaOccasion.nationalDay(LocalDate.of(2027, 1, 1), "AE"));
         assertTrue(LammaOccasion.nationalDay(LocalDate.of(2027, 12, 2), "AE"));
         assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 2), "IQ"));
         assertFalse(LammaOccasion.nationalDay(LocalDate.of(2026, 12, 2), ""));
+    }
+
+    @Test public void uaeNationalBackdropStartsOn2December2026AndStays() {
+        assertFalse(LammaOccasion.nationalBackdrop(LocalDate.of(2026, 12, 1), "AE"));
+        assertTrue(LammaOccasion.nationalBackdrop(LocalDate.of(2026, 12, 2), "AE"));
+        assertTrue(LammaOccasion.nationalBackdrop(LocalDate.of(2027, 1, 15), "AE"));
+        assertTrue(LammaOccasion.nationalBackdrop(LocalDate.of(2028, 6, 1), "AE"));
+        assertFalse(LammaOccasion.nationalBackdrop(LocalDate.of(2027, 1, 15), "IQ"));
     }
 
     @Test public void aShiftMovesHijriDaysButNotNewYear() {

@@ -78,18 +78,26 @@ public final class LammaOccasion {
         return best;
     }
 
-    /**
-     * Whether today is a national-day celebration for the family's country. For the UAE: Eid Al Etihad,
-     * 2 and 3 December, the two days of the official holiday. No other country has one yet.
-     */
     /** Which Eid Al Etihad a year's 2 December is: the union was declared on 2 December 1971, so 2026 is the 55th. */
     public static int uaeNationalDayNumber(int year) {
         return year - 1971;
     }
 
+    /**
+     * Whether today is a national-day celebration for the family's country. For the UAE: Eid Al Etihad,
+     * greeted from 2 December to the end of the month (Yousif's choice: the whole month, not only the two
+     * holiday days). No other country has one yet.
+     */
     public static boolean nationalDay(LocalDate today, String country) {
-        return "AE".equals(country) && today.getMonthValue() == 12
-                && (today.getDayOfMonth() == 2 || today.getDayOfMonth() == 3);
+        return "AE".equals(country) && today.getMonthValue() == 12 && today.getDayOfMonth() >= 2;
+    }
+
+    /** The first day of the UAE's Eid Al Etihad backdrop. From then on it is the UAE's backdrop for good. */
+    public static final LocalDate UAE_BACKDROP_FROM = LocalDate.of(2026, 12, 2);
+
+    /** Whether the family's country shows its national backdrop (theme pictures ae-national-*.jpg) today. */
+    public static boolean nationalBackdrop(LocalDate today, String country) {
+        return "AE".equals(country) && !today.isBefore(UAE_BACKDROP_FROM);
     }
 
     public static String season(LocalDate today) {
