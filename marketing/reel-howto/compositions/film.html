@@ -596,6 +596,72 @@
       margin-top: 30px;
       transform-origin: left center;
     }
+    /* The line to the UAE: its flag, drawn, over a backdrop kept out of focus. */
+    .f-uae {
+      position: absolute;
+      inset: 0;
+      background: #0a0f24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    .f-uae img {
+      opacity: 0.75;
+    }
+    .f-flag {
+      position: relative;
+      width: 340px;
+      height: 170px;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 255, 255, 0.55);
+    }
+    .f-flag i {
+      position: absolute;
+      left: 85px;
+      right: 0;
+      height: 57px;
+    }
+    .f-flag .r {
+      left: 0;
+      right: auto;
+      top: 0;
+      width: 85px;
+      height: 170px;
+      background: #ef3340;
+    }
+    .f-flag .g {
+      top: 0;
+      background: #009739;
+    }
+    .f-flag .w {
+      top: 57px;
+      background: #fff;
+    }
+    .f-flag .k {
+      top: 114px;
+      height: 56px;
+      background: #000;
+    }
+    .f-gift {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 330px;
+      margin: 0 auto;
+      width: 420px;
+      text-align: center;
+      padding: 4px 0 16px;
+      border-radius: 999px;
+      background: #e9b949;
+      color: #1c1404;
+      font-size: 62px;
+      font-weight: 700;
+      box-shadow: 0 14px 40px rgba(233, 185, 73, 0.5);
+      opacity: 0;
+    }
     .f-mono {
       font-family: Consolas, "Courier New", monospace;
       direction: ltr;
@@ -628,7 +694,7 @@
   </style>
 
   <div id="root" data-composition-id="film" data-width="1080" data-height="1920">
-    <div id="f-stars" class="clip f-stars" data-start="0" data-duration="47.5" data-track-index="0" data-layout-ignore></div>
+    <div id="f-stars" class="clip f-stars" data-start="0" data-duration="53.2" data-track-index="0" data-layout-ignore></div>
 
     <!-- Headlines, one for each phrase of the voice-over -->
     <div id="h1" class="clip f-head" data-start="0" data-duration="1.32" data-track-index="1"><span class="in" id="h1i">هكّر<br /><span class="gold">تلفزيونك</span></span></div>
@@ -651,10 +717,13 @@
     <div id="h17" class="clip f-head" data-start="38.7" data-duration="1.26" data-track-index="1"><span class="in" id="h17i">كل اللي<br /><span class="gold">تحتاجه</span></span></div>
     <div id="h18" class="clip f-head" data-start="39.96" data-duration="1.24" data-track-index="1"><span class="in" id="h18i">تلفزيون<br /><span class="gold" dir="ltr">Android</span></span></div>
     <div id="h19" class="clip f-head" data-start="41.2" data-duration="1.82" data-track-index="1"><span class="in" id="h19i">و <span class="gold" dir="ltr">Claude Code</span><br />على كمبيوترك</span></div>
-    <div id="h20" class="clip f-head" data-start="43.02" data-duration="4.48" data-track-index="1"><span class="in" id="h20i">اكتب <span class="gold">«لمّة»</span><br />بالتعليقات</span></div>
+    <div id="u1" class="clip f-head" data-start="43.15" data-duration="1.8" data-track-index="1"><span class="in" id="u1i">أهل<br /><span class="gold">الإمارات</span></span></div>
+    <div id="u2" class="clip f-head" data-start="44.95" data-duration="1.8" data-track-index="1"><span class="in" id="u2i">النسخة بيها<br /><span class="gold">مفاجأة إلكم</span></span></div>
+    <div id="u3" class="clip f-head" data-start="46.75" data-duration="2" data-track-index="1"><span class="in" id="u3i">وأكيد<br /><span class="gold">راح تعجبكم</span></span></div>
+    <div id="h20" class="clip f-head" data-start="48.75" data-duration="4.45" data-track-index="1"><span class="in" id="h20i">اكتب <span class="gold">«لمّة»</span><br />بالتعليقات</span></div>
 
     <!-- The TV -->
-    <div id="tv" class="clip f-tv" data-start="0" data-duration="47.5" data-track-index="3" data-layout-allow-overflow>
+    <div id="tv" class="clip f-tv" data-start="0" data-duration="53.2" data-track-index="3" data-layout-allow-overflow>
       <div class="f-tvbody" id="tvbody">
         <div class="f-screen">
           <img id="s-home" src="assets/screens/home-iq.jpg" alt="" />
@@ -696,13 +765,18 @@
               <div class="f-tile" id="tl12" style="background: #7fc28f"></div>
             </div>
           </div>
+          <div class="f-uae" id="s-uae">
+            <img id="s-uaebg" src="assets/screens/uae-blur.jpg" alt="" />
+            <div class="f-flag" id="uflag"><i class="r"></i><i class="g"></i><i class="w"></i><i class="k"></i></div>
+            <div class="f-gift" id="ugift">مفاجأة ؟</div>
+          </div>
           <div class="f-logo" id="s-logo"><img id="s-icon" src="assets/screens/icon.jpg" alt="" /><span>لمّة <span class="gold" dir="ltr">TV</span></span></div>
           <div class="f-flash" id="s-flash"></div>
         </div>
       </div>
     </div>
-    <div id="leg" class="clip f-leg" data-start="0" data-duration="47.5" data-track-index="4"></div>
-    <div id="shelf" class="clip f-shelf" data-start="0" data-duration="47.5" data-track-index="4"></div>
+    <div id="leg" class="clip f-leg" data-start="0" data-duration="53.2" data-track-index="4"></div>
+    <div id="shelf" class="clip f-shelf" data-start="0" data-duration="53.2" data-track-index="4"></div>
 
     <!-- Hook: everyone on their own phone -->
     <div id="phones" class="clip f-phones" data-start="0" data-duration="2.86" data-track-index="5" data-layout-allow-overflow>
@@ -769,10 +843,13 @@
     </div>
 
     <!-- Ending -->
-    <div id="p-cta" class="clip f-prop" data-start="44.6" data-duration="2.9" data-track-index="5" style="top: 1214px; height: 220px">
+    <div id="p-uae" class="clip f-prop" data-start="43.15" data-duration="5.6" data-track-index="5">
+      <div class="f-row" id="p-uaei"><span class="f-chip on" id="ue1">نسخة الإمارات</span><span class="f-chip" id="ue2">من ٢ ديسمبر</span></div>
+    </div>
+    <div id="p-cta" class="clip f-prop" data-start="50.2" data-duration="3" data-track-index="5" style="top: 1214px; height: 220px">
       <span class="f-cta in" id="p-ctai">وأدزّلك الخطوات</span>
     </div>
-    <div id="p-note" class="clip f-note" data-start="45.2" data-duration="2.3" data-track-index="6"><span class="in" id="p-notei">مجانية · مفتوحة المصدر</span></div>
+    <div id="p-note" class="clip f-note" data-start="50.8" data-duration="2.4" data-track-index="6"><span class="in" id="p-notei">مجانية · مفتوحة المصدر</span></div>
   </div>
 
   <script>
@@ -899,13 +976,28 @@
     tl.fromTo("#tm3", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.2 }, 41.8);
     tl.to("#p-lapi", { opacity: 0, y: 30, duration: 0.1, ease: "power2.in" }, 43.02 - OUT);
 
-    // 7. "Write Lamma in the comments, and I will send you the steps" (43.02 - 47.5).
-    tl.fromTo("#h20i", { opacity: 0, y: 50, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.6)" }, 43.02);
-    tl.fromTo("#s-logo", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, 43.02);
-    tl.fromTo("#s-icon", { scale: 0.5, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.6, ease: "back.out(1.8)", immediateRender: false }, 43.05);
-    tl.fromTo("#p-ctai", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 44.66);
-    tl.to("#p-ctai", { scale: 1.06, duration: 0.26, ease: "sine.inOut", yoyo: true, repeat: 1 }, 45.5);
-    tl.fromTo("#p-notei", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 45.24);
+    // 7. "People of the UAE: this version has a surprise for you, and you will surely like it" (43.15 - 48.75).
+    //    The surprise stays wrapped: the flag over a blurred backdrop, nothing more.
+    head("#u1i", 43.15, 44.95);
+    head("#u2i", 44.95, 46.75);
+    head("#u3i", 46.75, 48.75);
+    tl.set("#s-uae", { opacity: 1, xPercent: 100 }, 43.15);
+    tl.to("#s-uae", { xPercent: 0, duration: 0.34, ease: "power3.out" }, 43.15);
+    tl.fromTo("#s-uaebg", { scale: 1.12 }, { scale: 1, duration: 5.6, ease: "none" }, 43.15);
+    tl.fromTo("#uflag", { opacity: 0, scale: 0.5, rotation: -8 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(1.8)" }, 43.3);
+    tl.to("#uflag", { y: -64, scale: 0.8, duration: 0.36, ease: "power3.out" }, 44.95);
+    tl.fromTo("#ugift", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.42, ease: "back.out(2.2)" }, 45.1);
+    tl.to("#ugift", { scale: 1.08, duration: 0.28, ease: "sine.inOut", yoyo: true, repeat: 3 }, 46.75);
+    chips(["#ue1", "#ue2"], "#p-uaei", 43.3, 48.75);
+
+    // 8. "Write Lamma in the comments, and I will send you the steps" (48.75 - 53.2).
+    tl.fromTo("#h20i", { opacity: 0, y: 50, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.6)" }, 48.75);
+    tl.fromTo("#s-logo", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, 48.75);
+    tl.fromTo("#s-icon", { scale: 0.5, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.6, ease: "back.out(1.8)", immediateRender: false }, 48.78);
+    tl.set("#s-uae", { opacity: 0 }, 49.1);
+    tl.fromTo("#p-ctai", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 50.26);
+    tl.to("#p-ctai", { scale: 1.06, duration: 0.26, ease: "sine.inOut", yoyo: true, repeat: 1 }, 51.1);
+    tl.fromTo("#p-notei", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 50.84);
     window.__timelines["film"] = tl;
   </script>
 </template>

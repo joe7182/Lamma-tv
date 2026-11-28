@@ -119,6 +119,12 @@ class ThemeTest(unittest.TestCase):
                 expected.add(name)
                 # Each picture is in its own time-of-day group, so the launcher's own code picks by the hour.
                 self.assertIn(name, config["wallpaper_moods"][mood])
+        # A country's national-day set rides along under its own name, in the same time-of-day groups; the
+        # launcher holds it back until the day (LammaSeason.forCountry). Only the UAE has one so far.
+        for mood in ("morning", "evening", "night"):
+            name = "ae-national-%s.jpg" % mood
+            expected.add(name)
+            self.assertIn(name, config["wallpaper_moods"][mood])
         self.assertEqual(expected, names)
         # Seasonal pictures are in no time-of-day group, so ordinary days never show them.
         listed = {n for group in config["wallpaper_moods"].values() for n in group}
