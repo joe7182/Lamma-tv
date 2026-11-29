@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #0b1233;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+      #root > video {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Lamma TV reel, UAE edition, 9:16, 58 s, no music. Yousif's voice throughout.
+         0 - 9.9      three 3D shots (Kling) with the words to the people of the UAE over them
+         9.9 - 16.85  the stage: built with Claude, free, hack your TV and play from your phone
+         16.85 - 51.65 the how-to reel's middle, shifted by 8.55 s
+         51.65 - 58   the ending: download before 2 December, write "لمّة" in the comments -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="58.0" data-width="1080" data-height="1920">
+      <div id="film" data-composition-id="film" data-composition-src="compositions/film.html"
+        data-start="8.55" data-duration="43.1" data-track-index="1" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 1"></div>
+
+      <!-- the games and the tea, in 3D -->
+      <video id="v-dom" class="clip" src="assets/c4-domino.mp4" muted playsinline
+        data-start="22.65" data-duration="2.72" data-media-start="0.6" data-track-index="2" style="z-index: 5"></video>
+      <video id="v-cha" class="clip" src="assets/c5-charades.mp4" muted playsinline
+        data-start="25.37" data-duration="3" data-media-start="0.5" data-track-index="2" style="z-index: 6"></video>
+      <video id="v-tea" class="clip" src="assets/c6-tea.mp4" muted playsinline
+        data-start="30.45" data-duration="4.38" data-track-index="2" style="z-index: 7"></video>
+
+      <!-- the words over those shots, and the five game tiles -->
+      <div id="over" data-composition-id="over" data-composition-src="compositions/over.html"
+        data-start="8.55" data-duration="43.1" data-track-index="3" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 20"></div>
+
+      <audio id="voice" class="clip" src="assets/voice-uae.mp3" data-start="0" data-duration="56.74"
+        data-track-index="4" data-volume="1"></audio>
+      <!-- the opening's and the ending's 3D shots -->
+      <video id="v-u1" class="clip" src="assets/u1-skyline.mp4" muted playsinline
+        data-start="0" data-duration="3.06" data-track-index="2" style="z-index: 25"></video>
+      <video id="v-u2" class="clip" src="assets/u2-gift-tv.mp4" muted playsinline
+        data-start="3.06" data-duration="3.42" data-media-start="0.4" data-track-index="2" style="z-index: 26"></video>
+      <video id="v-u3" class="clip" src="assets/u3-gift.mp4" muted playsinline
+        data-start="6.48" data-duration="3.42" data-track-index="2" style="z-index: 27"></video>
+      <video id="v-e1" class="clip" src="assets/u3-gift.mp4" muted playsinline
+        data-start="51.65" data-duration="1.82" data-media-start="0.2" data-track-index="2" style="z-index: 25"></video>
+      <video id="v-e2" class="clip" src="assets/c9-end.mp4" muted playsinline
+        data-start="53.47" data-duration="4.53" data-media-start="0.4" data-track-index="2" style="z-index: 26"></video>
+
+      <!-- the words over them, and the stage of the opening -->
+      <div id="opening" data-composition-id="opening" data-composition-src="compositions/opening.html"
+        data-start="0" data-duration="16.85" data-track-index="6" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 30"></div>
+      <div id="ending" data-composition-id="ending" data-composition-src="compositions/ending.html"
+        data-start="51.65" data-duration="6.35" data-track-index="6" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index: 30"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

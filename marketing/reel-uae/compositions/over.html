@@ -1,0 +1,224 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-bold.ttf");
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-medium.ttf");
+      font-weight: 500;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      direction: rtl;
+      font-family: "Plex Arabic", sans-serif;
+      color: #fff;
+    }
+    .gold {
+      color: #e9b949;
+    }
+    .in {
+      display: inline-block;
+    }
+    /* A soft band behind the words only, so the 3D shot keeps its light. */
+    .o-scrim {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 760px;
+      background: linear-gradient(to bottom, rgba(8, 14, 38, 0.82) 0%, rgba(8, 14, 38, 0.66) 55%, rgba(8, 14, 38, 0) 100%);
+    }
+    .o-name {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 300px;
+      text-align: center;
+      font-size: 100px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .o-name .in {
+      padding: 4px 60px 16px;
+      border-radius: 999px;
+      background: rgba(10, 24, 40, 0.86);
+      border: 4px solid #e9b949;
+    }
+    .o-sub {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 478px;
+      text-align: center;
+      font-size: 62px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-shadow: 0 4px 22px rgba(0, 0, 0, 0.7);
+    }
+    /* The real screen of that game, so the 3D shot is not the only proof. */
+    .o-real {
+      position: absolute;
+      left: 250px;
+      top: 1196px;
+      width: 580px;
+      height: 340px;
+    }
+    .o-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: #05080f;
+      padding: 8px;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(233, 185, 73, 0.75);
+      opacity: 0;
+    }
+    .o-card img {
+      width: 564px;
+      height: 324px;
+      object-fit: cover;
+      border-radius: 13px;
+      display: block;
+    }
+    .o-tag {
+      position: absolute;
+      top: -30px;
+      right: 26px;
+      padding: 0 22px 8px;
+      border-radius: 999px;
+      background: #e9b949;
+      color: #1c1404;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .o-big {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 322px;
+      text-align: center;
+      font-size: 110px;
+      font-weight: 700;
+      line-height: 1.24;
+      text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6);
+    }
+    .o-tea {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 500px;
+      text-align: center;
+      font-size: 74px;
+      font-weight: 700;
+    }
+    .o-tea .in {
+      padding: 4px 54px 16px;
+      border-radius: 999px;
+      background: rgba(10, 24, 40, 0.88);
+      border: 4px solid #e9b949;
+      color: #e9b949;
+    }
+    /* "And more games": all five, as their own tiles. */
+    .o-more {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(900px 700px at 80% 12%, rgba(22, 79, 76, 0.85) 0%, rgba(22, 79, 76, 0) 70%),
+        linear-gradient(to bottom, #101a44 0%, #0b1233 100%);
+    }
+    .o-mhead {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 322px;
+      text-align: center;
+      font-size: 90px;
+      font-weight: 700;
+      line-height: 1.24;
+    }
+    .o-grid {
+      position: absolute;
+      left: 60px;
+      top: 620px;
+      width: 960px;
+      height: 900px;
+    }
+    .o-g {
+      position: absolute;
+      width: 300px;
+      border-radius: 22px;
+      background: rgba(10, 24, 40, 0.9);
+      border: 3px solid rgba(233, 185, 73, 0.6);
+      overflow: hidden;
+      text-align: center;
+      font-size: 40px;
+      font-weight: 700;
+      padding-bottom: 14px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+    }
+    .o-g img {
+      width: 300px;
+      height: 188px;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 4px;
+    }
+  </style>
+  <div id="root" data-composition-id="over" data-width="1080" data-height="1920">
+    <!-- Domino -->
+    <div id="o-s1" class="clip o-scrim" data-start="14.1" data-duration="5.72" data-track-index="0" data-layout-ignore></div>
+    <div id="o-n1" class="clip o-name" data-start="14.1" data-duration="2.72" data-track-index="1"><span class="in" id="o-n1i">دومينو</span></div>
+    <div id="o-b1" class="clip o-sub" data-start="14.9" data-duration="1.92" data-track-index="2"><span class="in" id="o-b1i">أحجارك <span class="gold">ما يشوفها غيرك</span></span></div>
+    <div id="o-r1" class="clip o-real" data-start="14.5" data-duration="2.32" data-track-index="3" data-layout-allow-overflow>
+      <div class="o-card" id="o-r1i"><span class="o-tag">من اللعبة نفسها</span><img src="assets/screens/round.jpg" alt="" /></div>
+    </div>
+    <!-- Charades -->
+    <div id="o-n2" class="clip o-name" data-start="16.82" data-duration="3" data-track-index="1"><span class="in" id="o-n2i">بدون كلام</span></div>
+    <div id="o-b2" class="clip o-sub" data-start="17.74" data-duration="2.08" data-track-index="2"><span class="in" id="o-b2i">مثّل… <span class="gold">وخلّهم يحزرون</span></span></div>
+    <div id="o-r2" class="clip o-real" data-start="17.2" data-duration="2.62" data-track-index="3" data-layout-allow-overflow>
+      <div class="o-card" id="o-r2i"><span class="o-tag">من اللعبة نفسها</span><img src="assets/screens/charades.jpg" alt="" /></div>
+    </div>
+    <!-- And more games -->
+    <div id="o-more" class="clip o-more" data-start="19.82" data-duration="2.08" data-track-index="4" data-layout-ignore></div>
+    <div id="o-mh" class="clip o-mhead" data-start="19.82" data-duration="2.08" data-track-index="5"><span class="in" id="o-mhi">وغيرها<br /><span class="gold">من الألعاب</span></span></div>
+    <div id="o-grid" class="clip o-grid" data-start="19.82" data-duration="2.08" data-track-index="6" data-layout-allow-overflow>
+      <div class="o-g" id="g1" style="left: 660px; top: 0"><img src="assets/screens/game-domino.jpg" alt="" />دومينو</div>
+      <div class="o-g" id="g2" style="left: 330px; top: 0"><img src="assets/screens/game-mheibes.jpg" alt="" />محيبس</div>
+      <div class="o-g" id="g3" style="left: 0; top: 0"><img src="assets/screens/game-charades.jpg" alt="" />بدون كلام</div>
+      <div class="o-g" id="g4" style="left: 495px; top: 300px"><img src="assets/screens/game-proverbs.jpg" alt="" />كمّل المثل</div>
+      <div class="o-g" id="g5" style="left: 165px; top: 300px"><img src="assets/screens/game-wheel.jpg" alt="" />دولاب القرار</div>
+    </div>
+    <!-- The loser -->
+    <div id="o-s2" class="clip o-scrim" data-start="21.9" data-duration="4.38" data-track-index="0" data-layout-ignore></div>
+    <div id="o-l" class="clip o-big" data-start="21.9" data-duration="4.38" data-track-index="1"><span class="in" id="o-li">والخسران؟</span></div>
+    <div id="o-t" class="clip o-tea" data-start="24.5" data-duration="1.78" data-track-index="2"><span class="in" id="o-ti">يگوم يسوّي الچاي</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    function pop(id, start, end) {
+      tl.fromTo(id, { opacity: 0, y: 50, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "back.out(1.7)" }, start);
+      tl.to(id, { opacity: 0, y: -16, duration: 0.1, ease: "power2.in" }, end - 0.14);
+    }
+    pop("#o-n1i", 14.1, 16.82);
+    pop("#o-b1i", 14.92, 16.82);
+    tl.fromTo("#o-r1i", { opacity: 0, y: 80, rotation: 4 }, { opacity: 1, y: 0, rotation: -2, duration: 0.42, ease: "back.out(1.5)" }, 14.55);
+    tl.to("#o-r1i", { opacity: 0, y: 30, duration: 0.1 }, 16.68);
+    pop("#o-n2i", 16.82, 19.82);
+    pop("#o-b2i", 17.76, 19.82);
+    tl.fromTo("#o-r2i", { opacity: 0, y: 80, rotation: -4 }, { opacity: 1, y: 0, rotation: 2, duration: 0.42, ease: "back.out(1.5)" }, 17.25);
+    tl.to("#o-r2i", { opacity: 0, y: 30, duration: 0.1 }, 19.68);
+    // All five games land one after the other.
+    tl.fromTo("#o-mhi", { opacity: 0, y: 50, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, 19.82);
+    tl.fromTo(["#g1", "#g2", "#g3", "#g4", "#g5"], { opacity: 0, y: 70, scale: 0.8 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.8)", stagger: 0.1 }, 19.9);
+    tl.to(["#o-mhi", "#g1", "#g2", "#g3", "#g4", "#g5"], { opacity: 0, duration: 0.1 }, 21.76);
+    // "And the loser?" - wait for it - "gets up and makes the tea".
+    tl.fromTo("#o-li", { opacity: 0, y: 50, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "back.out(1.7)" }, 21.9);
+    tl.fromTo("#o-ti", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.42, ease: "back.out(2.2)" }, 24.56);
+    tl.to(["#o-li", "#o-ti"], { opacity: 0, duration: 0.1 }, 26.14);
+    window.__timelines["over"] = tl;
+  </script>
+</template>

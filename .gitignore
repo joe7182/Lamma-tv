@@ -58,3 +58,12 @@ marketing/reel-howto/renders/
 marketing/reel-howto/assets/*.mp4
 # The recorded voice-over stays on the owner's computer until he says it may be public
 marketing/reel-howto/assets/*.mp3
+
+# The UAE reel: clips, voice, sources and renders stay local
+marketing/reel-uae/.hyperframes/
+marketing/reel-uae/snap/
+marketing/reel-uae/renders/
+marketing/reel-uae/src/
+marketing/reel-uae/assets/*.mp4
+marketing/reel-uae/assets/*.mp3
+marketing/reel-uae/*.mp3

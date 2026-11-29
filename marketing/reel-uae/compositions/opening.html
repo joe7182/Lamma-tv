@@ -1,0 +1,837 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-bold.ttf");
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: "Plex Arabic";
+      src: url("assets/fonts/plex-medium.ttf");
+      font-weight: 500;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      direction: rtl;
+      font-family: "Plex Arabic", sans-serif;
+      color: #fff;
+      overflow: hidden;
+      background:
+        radial-gradient(900px 700px at 80% 12%, rgba(22, 79, 76, 0.85) 0%, rgba(22, 79, 76, 0) 70%),
+        radial-gradient(700px 600px at 10% 78%, rgba(233, 185, 73, 0.1) 0%, rgba(233, 185, 73, 0) 70%),
+        linear-gradient(to bottom, #101a44 0%, #0b1233 100%);
+    }
+    .f-stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0.6;
+      background-image:
+        radial-gradient(3px 3px at 12% 9%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 28% 33%, #fff 50%, transparent 51%),
+        radial-gradient(3px 3px at 44% 6%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 61% 28%, #fff 50%, transparent 51%),
+        radial-gradient(3px 3px at 88% 20%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 93% 66%, #fff 50%, transparent 51%),
+        radial-gradient(2px 2px at 6% 58%, #fff 50%, transparent 51%), radial-gradient(3px 3px at 20% 90%, #fff 50%, transparent 51%),
+        radial-gradient(2px 2px at 70% 94%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 52% 70%, #fff 50%, transparent 51%);
+    }
+    .gold {
+      color: #e9b949;
+    }
+    .in {
+      display: inline-block;
+    }
+
+    /* Headline: an eyebrow, then two big lines. */
+    .f-eye {
+      position: absolute;
+      left: 108px;
+      right: 108px;
+      top: 262px;
+      text-align: center;
+      font-size: 42px;
+      font-weight: 700;
+      color: #e9b949;
+    }
+    .f-head {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 322px;
+      text-align: center;
+      font-size: 90px;
+      font-weight: 700;
+      line-height: 1.24;
+    }
+    .f-head.small {
+      font-size: 80px;
+    }
+
+    /* The TV. */
+    .f-tv {
+      position: absolute;
+      left: 60px;
+      top: 590px;
+      width: 960px;
+      height: 564px;
+    }
+    .f-tvbody {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 960px;
+      height: 564px;
+      border-radius: 26px;
+      background: #05080f;
+      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(233, 185, 73, 0.6);
+      overflow: hidden;
+    }
+    .f-screen {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      width: 936px;
+      height: 540px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0a0f24;
+    }
+    .f-screen img {
+      position: absolute;
+      inset: 0;
+      width: 936px;
+      height: 540px;
+      object-fit: cover;
+      opacity: 0;
+    }
+    #s-badges,
+    #s-wifi,
+    #tm2,
+    #tm3,
+    #tm4,
+    #lwifi {
+      opacity: 0;
+    }
+    .f-leg {
+      position: absolute;
+      left: 430px;
+      top: 1154px;
+      width: 220px;
+      height: 26px;
+      background: #05080f;
+      border-radius: 0 0 14px 14px;
+    }
+    .f-shelf {
+      position: absolute;
+      left: 54px;
+      top: 1180px;
+      width: 972px;
+      height: 14px;
+      border-radius: 7px;
+      background: linear-gradient(to left, #e9b949, #c7922a);
+    }
+    /* What the TV shows before Lamma: tiles and adverts. */
+    .f-ads {
+      position: absolute;
+      inset: 0;
+      padding: 22px;
+      background: #171c33;
+    }
+    .f-adbar {
+      height: 150px;
+      border-radius: 14px;
+      background: linear-gradient(to left, #f0c24d, #d5673f);
+      display: flex;
+      align-items: center;
+      padding: 0 34px;
+      font-size: 46px;
+      font-weight: 700;
+      color: #1c1404;
+    }
+    .f-tiles {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+    }
+    .f-tile {
+      height: 148px;
+      border-radius: 14px;
+      position: relative;
+    }
+    .f-tile b {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 28px;
+      font-weight: 700;
+      background: #fff;
+      color: #1c1404;
+      border-radius: 8px;
+      padding: 0 10px 4px;
+      line-height: 1.3;
+    }
+    .f-flash {
+      position: absolute;
+      inset: 0;
+      background: #f6efdc;
+      opacity: 0;
+    }
+    /* The TV in the "steps" part: dark, with what the step is about. */
+    .f-dark {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(500px 320px at 50% 50%, #18224e 0%, #0a0f24 100%);
+      opacity: 0;
+    }
+    .f-badges {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+      direction: ltr;
+    }
+    .f-badge {
+      width: 360px;
+      padding: 30px 0 34px;
+      border-radius: 22px;
+      border: 4px solid #6fd39a;
+      background: rgba(111, 211, 154, 0.1);
+      text-align: center;
+      font-size: 50px;
+      font-weight: 700;
+    }
+    .f-badge svg {
+      display: block;
+      margin: 14px auto 0;
+      width: 62px;
+      height: 62px;
+    }
+    .f-wifi {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .f-wifi svg {
+      width: 250px;
+      height: 250px;
+    }
+    .f-logo {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: radial-gradient(520px 340px at 50% 46%, #1c4a57 0%, #0b1233 100%);
+      opacity: 0;
+    }
+    .f-logo img {
+      position: static;
+      opacity: 1;
+      width: 210px;
+      height: 210px;
+      border-radius: 50px;
+      box-shadow: 0 20px 60px rgba(233, 185, 73, 0.4);
+    }
+    .f-logo span {
+      font-size: 92px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    /* Below the shelf: one prop at a time. */
+    .f-prop {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 1214px;
+      height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .f-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .f-chip {
+      padding: 10px 36px 18px;
+      border-radius: 999px;
+      background: rgba(10, 24, 40, 0.85);
+      border: 3px solid rgba(246, 239, 220, 0.5);
+      font-size: 46px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .f-chip.on {
+      border-color: #e9b949;
+      color: #e9b949;
+      font-weight: 700;
+    }
+    /* Five phones, each in its own bubble. */
+    .f-phones {
+      position: absolute;
+      left: 60px;
+      top: 1200px;
+      width: 960px;
+      height: 360px;
+    }
+    .f-bub {
+      position: absolute;
+      top: 40px;
+      width: 168px;
+      height: 280px;
+      border-radius: 84px;
+      border: 3px solid rgba(246, 239, 220, 0.28);
+      background: rgba(246, 239, 220, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .f-ph {
+      width: 96px;
+      height: 176px;
+      border-radius: 20px;
+      background: #05080f;
+      border: 4px solid #2a3157;
+      padding: 8px;
+    }
+    .f-ph i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+    }
+    /* The player's phone in the features part. */
+    .f-hand {
+      width: 196px;
+      height: 328px;
+      border-radius: 36px;
+      background: #05080f;
+      border: 5px solid #e9b949;
+      padding: 12px;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .f-hs {
+      position: absolute;
+      inset: 12px;
+      border-radius: 22px;
+      background: #14323a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      opacity: 0;
+    }
+    .f-qr {
+      width: 118px;
+      height: 118px;
+      border-radius: 14px;
+      background:
+        linear-gradient(#fff, #fff) 0 0 / 36px 36px no-repeat, linear-gradient(#fff, #fff) 100% 0 / 36px 36px no-repeat,
+        linear-gradient(#fff, #fff) 0 100% / 36px 36px no-repeat, linear-gradient(#fff, #fff) 60% 55% / 24px 24px no-repeat,
+        linear-gradient(#fff, #fff) 100% 100% / 22px 22px no-repeat, linear-gradient(#fff, #fff) 45% 12% / 18px 18px no-repeat,
+        linear-gradient(#fff, #fff) 14% 55% / 18px 18px no-repeat, #0b1233;
+      border: 8px solid #0b1233;
+      outline: 4px solid #e9b949;
+    }
+    .f-hs small {
+      font-size: 28px;
+      font-weight: 700;
+      color: #e9b949;
+    }
+    .f-dom {
+      display: flex;
+      gap: 12px;
+      direction: ltr;
+    }
+    .f-dom div {
+      width: 44px;
+      height: 96px;
+      border-radius: 9px;
+      background: #f6efdc;
+      position: relative;
+    }
+    .f-dom div::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      right: 7px;
+      top: 46px;
+      height: 3px;
+      background: #1c1404;
+    }
+    .f-dom div::after {
+      content: "";
+      position: absolute;
+      left: 17px;
+      top: 18px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #1c1404;
+      box-shadow: 0 48px 0 #1c1404;
+    }
+    .f-fists {
+      display: flex;
+      gap: 22px;
+    }
+    .f-fists div {
+      width: 60px;
+      height: 60px;
+      border-radius: 22px;
+      background: #e8c9a4;
+      border: 4px solid #b98a5c;
+    }
+    .f-ring {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 8px solid #e9b949;
+    }
+    .f-word {
+      padding: 6px 26px 12px;
+      border-radius: 16px;
+      background: #f6efdc;
+      color: #1c1404;
+      font-size: 32px;
+      font-weight: 700;
+    }
+    .f-timer {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 9px solid #e9b949;
+      border-left-color: rgba(233, 185, 73, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      direction: ltr;
+    }
+    /* Proof. */
+    .f-stat {
+      width: 400px;
+      padding: 22px 0 30px;
+      border-radius: 28px;
+      background: rgba(10, 24, 40, 0.85);
+      border: 3px solid rgba(233, 185, 73, 0.6);
+      text-align: center;
+    }
+    .f-stat b {
+      display: block;
+      font-size: 66px;
+      font-weight: 700;
+      color: #e9b949;
+      line-height: 1.3;
+    }
+    .f-stat span {
+      font-size: 36px;
+      font-weight: 500;
+      color: #f6efdc;
+    }
+    .f-guard {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      padding: 26px 44px 32px;
+      border-radius: 30px;
+      background: rgba(10, 24, 40, 0.85);
+      border: 3px solid #6fd39a;
+    }
+    .f-guard svg {
+      width: 120px;
+      height: 120px;
+      flex: none;
+    }
+    .f-guard div {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    /* Steps: a laptop with a terminal. */
+    .f-no {
+      font-size: 52px;
+      font-weight: 700;
+      color: #ff8f7a;
+      padding: 8px 40px 18px;
+      border-radius: 999px;
+      border: 3px solid rgba(255, 143, 122, 0.6);
+      background: rgba(255, 143, 122, 0.08);
+    }
+    .f-lap {
+      width: 640px;
+      position: relative;
+    }
+    .f-term {
+      height: 262px;
+      border-radius: 22px 22px 0 0;
+      background: #05080f;
+      border: 5px solid #2a3157;
+      border-bottom: 0;
+      padding: 50px 26px 0;
+      position: relative;
+      direction: rtl;
+      text-align: right;
+    }
+    .f-term::before {
+      content: "";
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ff6b5e;
+      box-shadow: 26px 0 0 #f5c04a, 52px 0 0 #5fd08a;
+    }
+    .f-tname {
+      position: absolute;
+      top: 8px;
+      right: 26px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #d97757;
+      direction: ltr;
+    }
+    .f-base {
+      height: 22px;
+      margin: 0 -44px;
+      border-radius: 0 0 16px 16px;
+      background: #2a3157;
+    }
+    .f-line {
+      font-size: 32px;
+      font-weight: 500;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+    .f-line.url {
+      direction: ltr;
+      text-align: left;
+      color: #7fb6ff;
+      font-size: 28px;
+    }
+    .f-line.ok {
+      color: #6fd39a;
+      font-weight: 700;
+    }
+    .f-cursor {
+      display: inline-block;
+      width: 16px;
+      height: 36px;
+      background: #e9b949;
+      vertical-align: middle;
+    }
+    .f-lwifi {
+      position: absolute;
+      top: -20px;
+      left: -110px;
+      margin-left: 0;
+      width: 96px;
+      height: 96px;
+    }
+    /* Ending. */
+    .f-cta {
+      padding: 20px 64px 34px;
+      border-radius: 999px;
+      background: #e9b949;
+      color: #1c1404;
+      font-size: 68px;
+      font-weight: 700;
+      box-shadow: 0 18px 54px rgba(233, 185, 73, 0.45);
+      white-space: nowrap;
+    }
+    .f-note {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 1446px;
+      text-align: center;
+      font-size: 44px;
+      font-weight: 500;
+      color: #f6efdc;
+    }
+    /* The TV while "built with Claude" is said: a terminal writing itself. */
+    .f-code {
+      position: absolute;
+      inset: 0;
+      background: #05080f;
+      padding: 76px 44px 0;
+      direction: ltr;
+      opacity: 0;
+    }
+    .f-code::before {
+      content: "";
+      position: absolute;
+      top: 28px;
+      left: 40px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ff6b5e;
+      box-shadow: 34px 0 0 #f5c04a, 68px 0 0 #5fd08a;
+    }
+    .f-cname {
+      position: absolute;
+      top: 14px;
+      right: 40px;
+      font-size: 34px;
+      font-weight: 700;
+      color: #d97757;
+    }
+    .f-bar {
+      height: 30px;
+      border-radius: 15px;
+      margin-top: 30px;
+      transform-origin: left center;
+    }
+    /* The line to the UAE: its flag, drawn, over a backdrop kept out of focus. */
+    .f-uae {
+      position: absolute;
+      inset: 0;
+      background: #0a0f24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    .f-uae img {
+      opacity: 0.75;
+    }
+    .f-flag {
+      position: relative;
+      width: 340px;
+      height: 170px;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 255, 255, 0.55);
+    }
+    .f-flag i {
+      position: absolute;
+      left: 85px;
+      right: 0;
+      height: 57px;
+    }
+    .f-flag .r {
+      left: 0;
+      right: auto;
+      top: 0;
+      width: 85px;
+      height: 170px;
+      background: #ef3340;
+    }
+    .f-flag .g {
+      top: 0;
+      background: #009739;
+    }
+    .f-flag .w {
+      top: 57px;
+      background: #fff;
+    }
+    .f-flag .k {
+      top: 114px;
+      height: 56px;
+      background: #000;
+    }
+    .f-gift {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 330px;
+      margin: 0 auto;
+      width: 420px;
+      text-align: center;
+      padding: 4px 0 16px;
+      border-radius: 999px;
+      background: #e9b949;
+      color: #1c1404;
+      font-size: 62px;
+      font-weight: 700;
+      box-shadow: 0 14px 40px rgba(233, 185, 73, 0.5);
+      opacity: 0;
+    }
+    .f-mono {
+      font-family: Consolas, "Courier New", monospace;
+      direction: ltr;
+      font-size: 52px;
+      font-weight: 700;
+      color: #6fd39a;
+      padding: 14px 44px 20px;
+      border-radius: 22px;
+      background: #05080f;
+      border: 3px solid #2a3157;
+      white-space: nowrap;
+    }
+    .f-back {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      padding: 20px 46px 28px;
+      border-radius: 999px;
+      background: rgba(10, 24, 40, 0.85);
+      border: 3px solid #6fd39a;
+      font-size: 50px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .f-back svg {
+      width: 70px;
+      height: 70px;
+      flex: none;
+    }
+  
+    /* Over the 3D shots this page is see-through; the stage brings its own ground. */
+    #root { background: none; }
+    .o-ground { position: absolute; inset: 0; background:
+      radial-gradient(900px 700px at 80% 12%, rgba(22, 79, 76, 0.85) 0%, rgba(22, 79, 76, 0) 70%),
+      radial-gradient(700px 600px at 10% 78%, rgba(233, 185, 73, 0.1) 0%, rgba(233, 185, 73, 0) 70%),
+      linear-gradient(to bottom, #101a44 0%, #0b1233 100%); }
+    .o-scrim { position: absolute; left: 0; right: 0; top: 0; height: 900px;
+      background: linear-gradient(to bottom, rgba(6, 12, 34, 0.88) 0%, rgba(6, 12, 34, 0.7) 60%, rgba(6, 12, 34, 0) 100%); }
+    .f-head { text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
+    .o-under { position: absolute; left: 80px; right: 80px; top: 592px; height: 190px; display: flex;
+      align-items: flex-start; justify-content: center; }
+    .o-cal { width: 150px; border-radius: 22px; overflow: hidden; background: #f6efdc;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(233, 185, 73, 0.7); text-align: center; }
+    .o-cal b { display: block; background: #ef3340; color: #fff; font-size: 30px; font-weight: 700; padding: 2px 0 10px; }
+    .o-cal span { display: block; color: #1c1404; font-size: 84px; font-weight: 700; line-height: 1.15; padding-bottom: 6px; }
+    .o-row { display: flex; align-items: center; justify-content: center; gap: 34px; direction: rtl; }
+    .o-dl { display: flex; align-items: center; gap: 18px; padding: 14px 50px 24px; border-radius: 999px;
+      background: #e9b949; color: #1c1404; font-size: 58px; font-weight: 700; white-space: nowrap;
+      box-shadow: 0 18px 50px rgba(233, 185, 73, 0.45); }
+    .o-dl svg { width: 56px; height: 56px; flex: none; }
+    .o-say { font-size: 50px; font-weight: 700; line-height: 1.4; color: #f6efdc; text-align: center;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7); }
+    .o-say .gold { color: #e9b949; }
+    .o-end { position: absolute; left: 80px; right: 80px; top: 896px; text-align: center; font-size: 86px;
+      font-weight: 700; line-height: 1.24; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.65); }
+    .o-endcta { position: absolute; left: 80px; right: 80px; top: 1140px; text-align: center; }
+    .o-endcta .f-cta { font-size: 60px; padding: 14px 56px 26px; }
+    .o-endnote { position: absolute; left: 80px; right: 80px; top: 1380px; text-align: center; font-size: 42px;
+      font-weight: 500; color: #f6efdc; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7); }
+  </style>
+  <div id="root" data-composition-id="opening" data-width="1080" data-height="1920">
+    <div id="oscrim" class="clip o-scrim" data-start="0" data-duration="9.9" data-track-index="0" data-layout-ignore></div>
+    <div id="oh1" class="clip f-head" data-start="0.0" data-duration="1.0" data-track-index="1"><span class="in" id="oh1i">أهل<br /><span class="gold">الإمارات</span></span></div>
+    <div id="oh2" class="clip f-head" data-start="1.0" data-duration="2.06" data-track-index="1"><span class="in" id="oh2i">بمناسبة<br /><span class="gold">عيد الاتحاد</span></span></div>
+    <div id="oh3" class="clip f-head" data-start="3.06" data-duration="1.96" data-track-index="1"><span class="in" id="oh3i">خبّيتلكم هدية<br /><span class="gold">داخل لمّة</span></span></div>
+    <div id="oh4" class="clip f-head" data-start="5.02" data-duration="1.46" data-track-index="1"><span class="in" id="oh4i">حمّلوها<br /><span class="gold">اليوم</span></span></div>
+    <div id="oh5" class="clip f-head" data-start="6.48" data-duration="3.42" data-track-index="1"><span class="in" id="oh5i">والهدية تنفتح<br /><span class="gold">يوم ٢ ديسمبر</span></span></div>
+    <div id="ouf" class="clip o-under" data-start="0" data-duration="3.06" data-track-index="2"><div class="f-flag in" id="oflag"><i class="r"></i><i class="g"></i><i class="w"></i><i class="k"></i></div></div>
+    <div id="oud" class="clip o-under" data-start="5.02" data-duration="1.46" data-track-index="2"><span class="o-dl in" id="odl"><svg viewBox="0 0 24 24" fill="none" stroke="#1c1404" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></svg>حمّلوها اليوم</span></div>
+    <div id="ouc" class="clip o-under" data-start="6.48" data-duration="3.42" data-track-index="2"><div class="o-row in" id="ocalrow"><div class="o-cal" id="ocal"><b>ديسمبر</b><span>٢</span></div></div></div>
+
+    <!-- From here the stage: the TV on its shelf, as in the rest of the reel -->
+    <div id="oground" class="clip o-ground" data-start="9.9" data-duration="6.95" data-track-index="0" data-layout-ignore></div>
+    <div id="ostars" class="clip f-stars" data-start="9.9" data-duration="6.95" data-track-index="0" data-layout-ignore></div>
+    <div id="oh6" class="clip f-head" data-start="9.9" data-duration="1.68" data-track-index="1"><span class="in" id="oh6i">أداة بنيتها<br />بـ <span class="gold" dir="ltr">Claude</span></span></div>
+    <div id="oh7" class="clip f-head" data-start="11.58" data-duration="2.41" data-track-index="1"><span class="in" id="oh7i">مجانية<br /><span class="gold">ومفتوحة المصدر</span></span></div>
+    <div id="oh8" class="clip f-head" data-start="13.99" data-duration="1.29" data-track-index="1"><span class="in" id="oh8i">تهكّر بيها<br /><span class="gold">تلفزيونك</span></span></div>
+    <div id="oh9" class="clip f-head" data-start="15.28" data-duration="1.57" data-track-index="1"><span class="in" id="oh9i">وتلعب<br /><span class="gold">من موبايلك</span></span></div>
+    <div id="otv" class="clip f-tv" data-start="9.9" data-duration="6.95" data-track-index="3" data-layout-allow-overflow>
+      <div class="f-tvbody" id="otvbody">
+        <div class="f-screen">
+          <img id="ohome" src="assets/screens/home-iq.jpg" alt="" />
+          <div class="f-logo" id="ologo"><img id="oicon" src="assets/screens/icon.jpg" alt="" /><span>لمّة <span class="gold" dir="ltr">TV</span></span></div>
+          <div class="f-code" id="ocode" style="opacity: 1">
+            <span class="f-cname">Claude Code</span>
+            <div class="f-bar" id="ocb1" style="width: 62%; background: #e9b949"></div>
+            <div class="f-bar" id="ocb2" style="width: 84%; background: #7fb6ff"></div>
+            <div class="f-bar" id="ocb3" style="width: 46%; background: #6fd39a"></div>
+            <div class="f-bar" id="ocb4" style="width: 73%; background: #7fb6ff"></div>
+            <div class="f-bar" id="ocb5" style="width: 55%; background: #d97757"></div>
+          </div>
+          <div class="f-ads" id="oads" style="opacity: 0">
+            <div class="f-adbar" id="oadbar">إعلان</div>
+            <div class="f-tiles"><div class="f-tile" id="ot1" style="background: #e08a6a"><b>إعلان</b></div><div class="f-tile" id="ot2" style="background: #e3c14f"></div><div class="f-tile" id="ot3" style="background: #6fa8d6"></div><div class="f-tile" id="ot4" style="background: #f0a35e"><b>إعلان</b></div><div class="f-tile" id="ot5" style="background: #c95a5a"></div><div class="f-tile" id="ot6" style="background: #d98c7a"><b>إعلان</b></div><div class="f-tile" id="ot7" style="background: #d6506e"></div><div class="f-tile" id="ot8" style="background: #e9a07d"><b>إعلان</b></div><div class="f-tile" id="ot9" style="background: #c7613f"></div><div class="f-tile" id="ot10" style="background: #77b3dd"></div><div class="f-tile" id="ot11" style="background: #f2b46b"><b>إعلان</b></div><div class="f-tile" id="ot12" style="background: #7fc28f"></div></div>
+          </div>
+          <div class="f-flash" id="oflash"></div>
+        </div>
+      </div>
+    </div>
+    <div id="oleg" class="clip f-leg" data-start="9.9" data-duration="6.95" data-track-index="4"></div>
+    <div id="oshelf" class="clip f-shelf" data-start="9.9" data-duration="6.95" data-track-index="4"></div>
+    <div id="opfree" class="clip f-prop" data-start="11.58" data-duration="2.41" data-track-index="5">
+      <div class="f-row" id="opfreei"><span class="f-chip on" id="oc1">مجانية</span><span class="f-chip" id="oc2">مفتوحة المصدر</span></div>
+    </div>
+    <div id="ophones" class="clip f-phones" data-start="15.28" data-duration="1.57" data-track-index="5" data-layout-allow-overflow>
+      <div class="f-bub" id="ob1" style="left: 6px"><div class="f-ph"><i style="background: #6fa8d6"></i></div></div>
+      <div class="f-bub" id="ob2" style="left: 201px"><div class="f-ph"><i style="background: #d6506e"></i></div></div>
+      <div class="f-bub" id="ob3" style="left: 396px"><div class="f-ph"><i style="background: #e3c14f"></i></div></div>
+      <div class="f-bub" id="ob4" style="left: 591px"><div class="f-ph"><i style="background: #7fc28f"></i></div></div>
+      <div class="f-bub" id="ob5" style="left: 786px"><div class="f-ph"><i style="background: #f0a35e"></i></div></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const OUT = 0.14;
+    function head(id, start, end, first) {
+      if (first) tl.set(id, { opacity: 1, y: 0, scale: 1 }, 0);
+      else tl.fromTo(id, { opacity: 0, y: 50, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, start);
+      if (end !== null) tl.to(id, { opacity: 0, y: -18, duration: 0.1, ease: "power2.in" }, end - OUT);
+    }
+    function pop(id, start, end) {
+      tl.fromTo(id, { opacity: 0, y: 36, scale: 0.86 }, { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.8)" }, start);
+      if (end !== null) tl.to(id, { opacity: 0, y: 16, duration: 0.1, ease: "power2.in" }, end - OUT);
+    }
+
+    const T = {A: 0.0, B: 1.0, C: 3.06, D: 5.02, E: 6.48, F: 9.9, G: 11.58, H: 13.99, I: 15.28};
+    // Over the skyline: "People of the UAE ... on Eid Al Etihad", with the flag drawn true.
+    head("#oh1i", T.A, T.B, true);
+    head("#oh2i", T.B, T.C);
+    tl.fromTo("#oflag", { opacity: 0, scale: 0.5, rotation: -6 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(1.9)" }, 0.08);
+    tl.to("#oflag", { skewY: -3, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.9);
+    tl.to("#oflag", { opacity: 0, y: -16, duration: 0.1 }, T.C - OUT);
+    // Over the gift going into the TV: "I hid a gift for you inside Lamma. Download it today."
+    head("#oh3i", T.C, T.D);
+    head("#oh4i", T.D, T.E);
+    pop("#odl", T.D + 0.06, T.E);
+    tl.to("#odl", { scale: 1.07, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 5.8);
+    // Over the gift waiting: "and it opens by itself on 2 December."
+    head("#oh5i", T.E, T.F);
+    pop("#ocalrow", T.E + 0.06, T.F);
+    tl.to("#ocal", { scale: 1.14, rotation: -4, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.36);
+
+    // The stage. "A tool I built with Claude": the code writes itself.
+    tl.fromTo("#otvbody", { scale: 0.93, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "power3.out" }, T.F);
+    head("#oh6i", T.F, T.G);
+    tl.fromTo(["#ocb1", "#ocb2", "#ocb3", "#ocb4", "#ocb5"], { scaleX: 0 }, { scaleX: 1, duration: 0.28, ease: "power2.out", stagger: 0.2 }, T.F + 0.15);
+    // "Free and open source": the mark.
+    head("#oh7i", T.G, T.H);
+    tl.set("#ocode", { opacity: 0 }, T.G);
+    tl.set("#ologo", { opacity: 1 }, T.G);
+    tl.fromTo("#oflash", { opacity: 0.7 }, { opacity: 0, duration: 0.35, immediateRender: false }, T.G);
+    tl.fromTo("#oicon", { scale: 0.5, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.55, ease: "back.out(1.8)" }, T.G);
+    tl.fromTo(["#oc1", "#oc2"], { opacity: 0, y: 24, scale: 0.88 }, { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: "back.out(1.8)", stagger: 0.12 }, T.G + 0.1);
+    tl.to("#opfreei", { opacity: 0, duration: 0.1 }, T.H - OUT);
+    // "Hack your TV": the adverts go dark. "And play from your phone": the phones go in, and Lamma comes on.
+    head("#oh8i", T.H, T.I);
+    tl.set("#ologo", { opacity: 0 }, T.H);
+    tl.set("#oads", { opacity: 1 }, T.H);
+    ["#ot1", "#ot4", "#ot8", "#ot11", "#ot6", "#oadbar", "#ot2", "#ot5", "#ot9", "#ot3", "#ot7", "#ot10", "#ot12"].forEach(function (t, i) {
+      tl.to(t, { opacity: 0, scale: 0.9, duration: 0.12, ease: "power2.in" }, T.H + 0.22 + i * 0.07);
+    });
+    head("#oh9i", T.I, null);
+    ["#ob1", "#ob2", "#ob3", "#ob4", "#ob5"].forEach(function (b, i) {
+      tl.fromTo(b, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.26, ease: "back.out(1.6)" }, T.I + i * 0.05);
+      tl.to(b, { x: (2 - i) * 195, y: -560, scale: 0.12, opacity: 0, duration: 0.42, ease: "power3.in" }, 15.85 + i * 0.06);
+    });
+    tl.set("#oads", { opacity: 0 }, 16.42);
+    tl.set("#ohome", { opacity: 1 }, 16.42);
+    tl.fromTo("#oflash", { opacity: 0.9 }, { opacity: 0, duration: 0.4, immediateRender: false }, 16.42);
+
+    window.__timelines["opening"] = tl;
+  </script>
+</template>
